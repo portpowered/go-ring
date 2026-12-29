@@ -188,7 +188,7 @@ func reportedCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapabi
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilitySiren)
 	}
 
-	if level := raw.Health.BatteryLevel; level != nil && *level >= 0 && *level <= 100 {
+	if reportedBattery(raw.Health) {
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilityBattery)
 	}
 
@@ -214,6 +214,21 @@ func reportedCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapabi
 	}
 
 	return capabilities
+}
+
+// reportedBattery reports whether the inventory shows a battery. Ring's own answer comes first,
+// because a camera without one can still report a level.
+func reportedBattery(health *generatedhttp.DeviceHealth) bool {
+	switch {
+	case health.BatteryPresent != nil:
+		return *health.BatteryPresent
+	case health.BatteryPercentage != nil:
+		return *health.BatteryPercentage >= 0 && *health.BatteryPercentage <= 100
+	case health.BatteryLevel != nil:
+		return *health.BatteryLevel >= 0 && *health.BatteryLevel <= 100
+	default:
+		return false
+	}
 }
 
 // convertInventoryHealth maps typed inventory health into the public projection.

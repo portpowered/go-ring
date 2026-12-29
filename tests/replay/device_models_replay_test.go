@@ -68,33 +68,44 @@ func TestDeviceModelsMatchPythonRingDoorbell(t *testing.T) {
 	}
 }
 
-// The Outdoor Cam Plus and 2K are sold with and without a battery.
-func TestOutdoorCameraBatteryComesFromTheInventory(t *testing.T) {
+// The Outdoor Cam Plus and 2K are sold with and without a battery. Other models have one or not, and
+// Ring's battery_present outranks a level that a camera without a battery can still report.
+func TestBatteryComesFromTheInventoryWhenTheModelDoesNotSettleIt(t *testing.T) {
 	t.Parallel()
 
-	present, absent := capabilityHealthFixture(nil, nil, nil), capabilityHealthFixture(nil, nil, nil)
-	yes, no := true, false
-	present.BatteryPresent, absent.BatteryPresent = &yes, &no
-
-	for _, kind := range []string{"cocoa_camera_v2", "chromis_stickup"} {
-		charged := capabilityDeviceFixture(1, kind, kind, nil, nil, nil)
-		require.NoError(t, json.Unmarshal([]byte(`{"battery_life":50}`), &charged))
-
-		wired := capabilityDeviceFixture(1, kind, kind, nil, nil, absent)
-		wired.BatteryLife = charged.BatteryLife
-
-		for _, tc := range []struct {
-			name   string
-			device generatedhttp.Device
-			want   bool
-		}{
-			{name: "nothing reported", device: capabilityDeviceFixture(1, kind, kind, nil, nil, nil), want: false},
-			{name: "battery present", device: capabilityDeviceFixture(1, kind, kind, nil, nil, present), want: true},
-			{name: "battery life only", device: charged, want: true},
-			{name: "no battery but a battery life", device: wired, want: false},
+	for _, tc := range []struct {
+		name, fields            string
+		outdoor, wired, unknown bool
+	}{
+		{name: "nothing", fields: `{}`, outdoor: false, wired: false, unknown: false},
+		{name: "present", fields: `{"health":{"battery_present":true}}`, outdoor: true, wired: true, unknown: true},
+		{name: "absent with a life", fields: `{"battery_life":50,"health":{"battery_present":false}}`,
+			outdoor: false, wired: false, unknown: false},
+		{name: "absent with a level", fields: `{"health":{"battery_present":false,"battery_level":80}}`,
+			outdoor: false, wired: false, unknown: false},
+		{name: "first battery life", fields: `{"battery_life":50}`, outdoor: true, wired: false, unknown: false},
+		{name: "second battery life", fields: `{"battery_life_2":50}`, outdoor: true, wired: false, unknown: false},
+		{name: "null life", fields: `{"battery_life":null,"battery_life_2":null}`,
+			outdoor: false, wired: false, unknown: false},
+		{name: "null presence with a life", fields: `{"battery_life":50,"health":{"battery_present":null}}`,
+			outdoor: true, wired: false, unknown: false},
+		{name: "level", fields: `{"health":{"battery_level":40}}`, outdoor: true, wired: true, unknown: true},
+		{name: "percentage", fields: `{"health":{"battery_percentage":80}}`, outdoor: true, wired: true, unknown: true},
+		{name: "level out of range", fields: `{"health":{"battery_level":4081}}`,
+			outdoor: false, wired: false, unknown: false},
+		{name: "percentage out of range", fields: `{"health":{"battery_percentage":101}}`,
+			outdoor: false, wired: false, unknown: false},
+	} {
+		for kind, want := range map[string]bool{
+			"cocoa_camera_v2": tc.outdoor, "chromis_stickup": tc.outdoor,
+			"stickup_cam_wired": tc.wired, "future_ring_camera": tc.unknown,
 		} {
-			devices := listInventory(t, []generatedhttp.Device{tc.device})
-			require.Equal(t, tc.want, devices[0].Supports(ringapimodels.DeviceCapabilityBattery), "%s: %s", kind, tc.name)
+			device := capabilityDeviceFixture(1, kind, kind, nil, nil, nil)
+			require.NoError(t, json.Unmarshal([]byte(tc.fields), &device))
+			device.Id, device.Kind, device.Description = 1, kind, kind
+
+			got := listInventory(t, []generatedhttp.Device{device})[0].Supports(ringapimodels.DeviceCapabilityBattery)
+			require.Equal(t, want, got, "%s: %s", kind, tc.name)
 		}
 	}
 }
@@ -117,16 +128,6 @@ func TestDeviceCapabilitiesBeyondPythonRingDoorbell(t *testing.T) {
 	siren := unlisted("stickup_cam")
 	siren.Health = capabilityHealthFixture(&off, nil, nil)
 
-	battery := unlisted("future_ring_camera")
-	battery.Health = capabilityHealthFixture(nil, nil, nil)
-	level := 40
-	battery.Health.BatteryLevel = &level
-
-	invalidBattery := unlisted("future_ring_camera")
-	invalidBattery.Health = capabilityHealthFixture(nil, nil, nil)
-	hardwareValue := 4081
-	invalidBattery.Health.BatteryLevel = &hardwareValue
-
 	motion := unlisted("future_ring_camera")
 	require.NoError(t, json.Unmarshal([]byte(`{"settings":{"motion_detection_enabled":false}}`), &motion))
 
@@ -140,8 +141,6 @@ func TestDeviceCapabilitiesBeyondPythonRingDoorbell(t *testing.T) {
 			ringapimodels.DeviceCapabilityPtzPanContinuous, ringapimodels.DeviceCapabilityPtzTiltContinuous,
 		}},
 		{name: "siren", device: siren, want: []ringapimodels.DeviceCapability{ringapimodels.DeviceCapabilitySiren}},
-		{name: "battery", device: battery, want: []ringapimodels.DeviceCapability{ringapimodels.DeviceCapabilityBattery}},
-		{name: "battery out of range", device: invalidBattery, want: nil},
 		{name: "motion in the settings", device: motion,
 			want: []ringapimodels.DeviceCapability{ringapimodels.DeviceCapabilityMotionDetection}},
 	} {

@@ -179,7 +179,7 @@ func (e OtherDeviceKind) Valid() bool {
 	}
 }
 
-// ChimeDeviceKind Known chime kinds from inventories and from the models that python-ring-doorbell lists.
+// ChimeDeviceKind Known chime kinds from inventories and from reference clients.
 type ChimeDeviceKind string
 
 // Device Historical inventory/detail shape with additional baseline fixture fields; unknown hardware fields remain open.
@@ -796,7 +796,7 @@ type DeviceOwner_Id struct {
 	union json.RawMessage
 }
 
-// DoorbellDeviceKind Known doorbell kinds from inventories and from the models that python-ring-doorbell lists; unknown kinds remain valid on Device.kind.
+// DoorbellDeviceKind Known doorbell kinds from inventories and from reference clients; unknown kinds remain valid on Device.kind.
 type DoorbellDeviceKind string
 
 // FeatureAvailability defines model for FeatureAvailability.

@@ -40,7 +40,7 @@ and a replay test compares all of its models with this client.
 | `live_view`, `motion_detection` | Every known camera and doorbell. The video intercom has `live_view` too. |
 | `light` | Floodlight and spotlight cameras |
 | `siren` | Every known camera except the first two Stick Up Cam models |
-| `battery` | Battery cameras and doorbells |
+| `battery` | Battery cameras and doorbells. The Outdoor Cam Plus and 2K have it when the inventory reports a battery. |
 | `ding` | Every known doorbell and intercom |
 | `history` | Every camera, doorbell, and intercom |
 | `volume` | Every doorbell and chime |
@@ -55,8 +55,12 @@ This client goes further than python-ring-doorbell in these cases:
   python-ring-doorbell has no pan and tilt.
 - **Reported features.** An inventory entry can add `light`, `siren`,
   `motion_detection`, `live_view`, and `battery` to any device, including a
-  model that is not in the catalog. A feature counts when the entry reports it
-  as off.
+  model that is not in the catalog. Motion detection and siren count when the
+  entry reports them as off. A battery counts when the entry has
+  `battery_present: true`, or a level from 0 to 100 and no `battery_present`.
+- **Empty battery fields.** For the Outdoor Cam Plus and 2K, a null field counts
+  as not reported. python-ring-doorbell reads `battery_present: null` as no
+  battery, and a null battery life as a battery.
 - **The v3 inventory.** Its entries have no family, so the client finds the
   class from the hardware kind.
 

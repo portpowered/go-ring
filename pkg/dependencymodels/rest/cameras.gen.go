@@ -109,7 +109,7 @@ func (e CameraDeviceKind) Valid() bool {
 	}
 }
 
-// CameraDeviceKind Known camera kinds from inventories and from the models that python-ring-doorbell lists; unknown kinds remain valid on Device.kind.
+// CameraDeviceKind Known camera kinds from inventories and from reference clients; unknown kinds remain valid on Device.kind.
 type CameraDeviceKind string
 
 // DeviceLegacySettings defines model for DeviceLegacySettings.
