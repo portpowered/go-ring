@@ -41,6 +41,7 @@ type Client struct {
 	heartbeat            *Heartbeat
 	receivedPersistentID []string
 	retryDisabled        bool
+	savedCredentialsOnly bool
 	Events               chan Event
 }
 
@@ -83,6 +84,24 @@ func (c *Client) post(ctx context.Context, request *http.Request) (*http.Respons
 	}
 
 	return res, nil
+}
+
+// emit reports whether it delivered the event before ctx ended.
+func (c *Client) emit(ctx context.Context, event Event) bool { return emitEvent(ctx, c.Events, event) }
+
+func emitEvent(ctx context.Context, events chan<- Event, event Event) bool {
+	select {
+	case events <- event:
+		return true
+	default:
+	}
+
+	select {
+	case events <- event:
+		return true
+	case <-ctx.Done():
+		return false
+	}
 }
 
 // setDefaultOptions set default options.

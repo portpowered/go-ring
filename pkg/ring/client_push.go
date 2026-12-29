@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"sync"
+	"time"
 
 	"github.com/portpowered/go-ring/internal/generatedfcm"
 	"github.com/portpowered/go-ring/internal/protocol"
@@ -72,6 +73,9 @@ const (
 	PushMessage     FCMEventKind = "message"
 	PushRetry       FCMEventKind = "retry"
 	PushClosed      FCMEventKind = "closed"
+	// PushRejected ends a ListenPush connection whose credentials no longer work.
+	// Call RegisterPushReceiver without credentials to replace them.
+	PushRejected FCMEventKind = "rejected"
 )
 
 type PushAction string
@@ -81,13 +85,32 @@ const (
 	PushActionMotion PushAction = "motion"
 )
 
-// PushEvent reports setup progress and incoming notifications. Credentials are
+// pushAction maps the names Ring sends for presses and motion to the library's
+// actions. Other names are passed on unchanged.
+func pushAction(name string) PushAction {
+	switch name {
+	case "com.ring.pn.live-event.ding", "com.ring.push.HANDLE_NEW_DING":
+		return PushActionDing
+	case "com.ring.pn.live-event.motion", "com.ring.push.HANDLE_NEW_motion":
+		return PushActionMotion
+	default:
+		return PushAction(name)
+	}
+}
+
+// FCMEvent reports setup progress and incoming notifications. Credentials are
 // sensitive and should be saved securely by the caller for reconnection.
+//
+// EventID is Ring's identifier for a press or motion event. It stays the same
+// when a notification is delivered again. OccurredAt is the time Ring gives for
+// the event. Both are empty when the notification does not carry them.
 type FCMEvent struct {
 	Kind        FCMEventKind
 	Token       string
 	DeviceID    string
 	Action      PushAction
+	EventID     string
+	OccurredAt  time.Time
 	Credentials json.RawMessage
 	Data        json.RawMessage
 	Err         error
@@ -157,6 +180,7 @@ func (option withFCMDialContext) apply(client *Client) error {
 // PushConnection owns one FCM receiver and Ring device subscriptions.
 type PushConnection struct {
 	client  *Client
+	listen  bool
 	ctx     context.Context
 	cancel  context.CancelFunc
 	events  chan FCMEvent
@@ -198,6 +222,7 @@ func (c *Client) ConnectPush(ctx context.Context, req ConnectPushRequest) (*Push
 
 	connection := &PushConnection{
 		client: c,
+		listen: false,
 		ctx:    connectionCtx,
 		cancel: cancel,
 		events: make(chan FCMEvent, fcmEventBufferSize),
@@ -205,6 +230,83 @@ func (c *Client) ConnectPush(ctx context.Context, req ConnectPushRequest) (*Push
 	}
 
 	go connection.run(stream, deviceIDs, req.Ding, req.Motion)
+
+	return connection, nil
+}
+
+// RegisterPushReceiverRequest holds the credentials from an earlier
+// registration. Leave them empty for a first one and after PushRejected.
+type RegisterPushReceiverRequest struct {
+	Credentials json.RawMessage
+}
+
+// PushReceiver is one registration with Google's push service. Give Token to
+// RegisterPushDevice and Credentials to ListenPush. Both are sensitive.
+type PushReceiver struct {
+	Token       string
+	Credentials json.RawMessage
+}
+
+// RegisterPushReceiver registers a receiver with Google without opening the
+// message connection and without contacting Ring. Saved credentials that pass
+// Google's check-in are kept. The check-in can accept credentials that ListenPush
+// cannot use, so pass none after PushRejected to get a new receiver.
+func (c *Client) RegisterPushReceiver(ctx context.Context, req RegisterPushReceiverRequest) (*PushReceiver, error) {
+	token, credentials, err := push.Register(ctx, req.Credentials, c.fcmHTTPTransport)
+	if ringapimodels.IsBadRequestError(err) {
+		return nil, ringapimodels.NewBadRequestError("invalid saved push credentials", err)
+	}
+
+	if err != nil {
+		return nil, ringapimodels.NewConnectionError("register push receiver", err)
+	}
+
+	return &PushReceiver{Token: token, Credentials: credentials}, nil
+}
+
+// ListenPushRequest holds the credentials of an existing registration.
+type ListenPushRequest struct {
+	Credentials json.RawMessage
+}
+
+// ListenPush receives notifications for a registration that already exists. It
+// needs no Ring access token and never contacts Ring. It reconnects after a
+// network failure. When Google rejects the credentials it sends PushRejected and
+// ends. The owner of the registration then calls RegisterPushReceiver without
+// credentials.
+func (c *Client) ListenPush(ctx context.Context, req ListenPushRequest) (*PushConnection, error) {
+	if len(req.Credentials) == 0 {
+		return nil, ringapimodels.NewBadRequestError("push credentials are required", nil)
+	}
+
+	connectionCtx, cancel := context.WithCancel(ctx)
+
+	source := c.fcmSource
+	if source == nil {
+		source = func(ctx context.Context, saved json.RawMessage) (<-chan FCMEvent, error) {
+			stream, err := push.Listen(ctx, saved, c.fcmHTTPTransport, push.DialContextFunc(c.fcmDialContext))
+
+			return forwardFCMEvents(ctx, stream, err)
+		}
+	}
+
+	stream, err := source(connectionCtx, req.Credentials)
+	if err != nil {
+		cancel()
+
+		return nil, ringapimodels.NewBadRequestError("invalid saved push credentials", err)
+	}
+
+	connection := &PushConnection{
+		client: c,
+		listen: true,
+		ctx:    connectionCtx,
+		cancel: cancel,
+		events: make(chan FCMEvent, fcmEventBufferSize),
+		done:   make(chan struct{}),
+	}
+
+	go connection.run(stream, nil, false, false)
 
 	return connection, nil
 }
@@ -222,6 +324,7 @@ func (p *PushConnection) Close() error {
 func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, motion bool) {
 	defer close(p.done)
 	defer close(p.events)
+	defer p.cancel()
 
 	for {
 		var event FCMEvent
@@ -241,11 +344,17 @@ func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, mo
 		case PushRegistered:
 			continue
 		case PushCredentials:
+			if p.listen {
+				continue
+			}
+
 			p.emit(FCMEvent{
 				Kind:        PushCredentials,
 				Token:       "",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: event.Credentials,
 				Data:        nil,
 				Err:         nil,
@@ -258,6 +367,8 @@ func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, mo
 					Token:       "",
 					DeviceID:    "",
 					Action:      "",
+					EventID:     "",
+					OccurredAt:  time.Time{},
 					Credentials: nil,
 					Data:        nil,
 					Err:         err,
@@ -268,6 +379,8 @@ func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, mo
 					Token:       "",
 					DeviceID:    "",
 					Action:      "",
+					EventID:     "",
+					OccurredAt:  time.Time{},
 					Credentials: nil,
 					Data:        nil,
 					Err:         nil,
@@ -279,6 +392,8 @@ func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, mo
 				Token:       "",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: nil,
 				Data:        nil,
 				Err:         nil,
@@ -291,16 +406,25 @@ func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, mo
 				Token:       "",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: nil,
 				Data:        nil,
 				Err:         event.Err,
 			})
+		case PushRejected:
+			event.Credentials = nil
+			p.emit(event)
+
+			return
 		case PushClosed:
 			p.emit(FCMEvent{
 				Kind:        PushClosed,
 				Token:       "",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: nil,
 				Data:        nil,
 				Err:         nil,
@@ -316,6 +440,11 @@ func defaultFCMSource(
 	dialContext FCMDialContext,
 ) (<-chan FCMEvent, error) {
 	stream, err := push.StartWithTransports(ctx, saved, transport, push.DialContextFunc(dialContext))
+
+	return forwardFCMEvents(ctx, stream, err)
+}
+
+func forwardFCMEvents(ctx context.Context, stream <-chan push.Event, err error) (<-chan FCMEvent, error) {
 	if err != nil {
 		return nil, ringapimodels.NewBadRequestError("invalid saved FCM credentials", err)
 	}
@@ -331,6 +460,8 @@ func defaultFCMSource(
 				Token:       event.Token,
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: event.Credentials,
 				Data:        event.Data,
 				Err:         event.Err,
@@ -386,6 +517,8 @@ func ParseFCMNotification(data json.RawMessage) FCMEvent {
 		Token:       "",
 		DeviceID:    "",
 		Action:      "",
+		EventID:     "",
+		OccurredAt:  time.Time{},
 		Credentials: nil,
 		Data:        data,
 		Err:         nil,
@@ -414,20 +547,29 @@ func ParseFCMNotification(data json.RawMessage) FCMEvent {
 	_ = json.Unmarshal(envelope[protocol.FCMPushAndroidConfigKey], &config)
 
 	if config.Category != nil {
-		event.Action = PushAction(*config.Category)
+		event.Action = pushAction(*config.Category)
 	}
 
-	var payload generatedfcm.RingPushNotificationPayload
+	// Each part is decoded on its own, so an unexpected type in one keeps the rest.
+	payload := expandedObject(envelope[protocol.FCMPushDataKey])
 
-	_ = json.Unmarshal(envelope[protocol.FCMPushDataKey], &payload)
+	var device generatedfcm.RingPushNotificationDevice
 
-	if payload.Device != nil && payload.Device.Id != nil {
-		event.DeviceID = strconv.FormatInt(*payload.Device.Id, 10)
+	_ = json.Unmarshal(payload[protocol.FCMPushPayloadDeviceKey], &device)
+
+	if device.Id != nil {
+		event.DeviceID = strconv.FormatInt(*device.Id, 10)
 	}
 
-	if event.Action == "" && payload.GcmData != nil && payload.GcmData.Action != nil {
-		event.Action = PushAction(*payload.GcmData.Action)
+	var gcmData generatedfcm.RingPushNotificationGCMData
+
+	_ = json.Unmarshal(payload[protocol.FCMPushPayloadGCMDataKey], &gcmData)
+
+	if event.Action == "" && gcmData.Action != nil {
+		event.Action = pushAction(*gcmData.Action)
 	}
+
+	event.EventID, event.OccurredAt = eventIdentity(payload[protocol.FCMPushPayloadEventKey])
 
 	if event.DeviceID == "" {
 		var id int64
@@ -437,6 +579,36 @@ func ParseFCMNotification(data json.RawMessage) FCMEvent {
 	}
 
 	return event
+}
+
+// eventIdentity returns Ring's event identifier and time from a notification.
+func eventIdentity(raw json.RawMessage) (string, time.Time) {
+	parts := expandedObject(raw)
+
+	var ding generatedfcm.RingPushNotificationDing
+
+	var eventito generatedfcm.RingPushNotificationEventito
+
+	_ = json.Unmarshal(parts[protocol.FCMPushEventDingKey], &ding)
+	_ = json.Unmarshal(parts[protocol.FCMPushEventDetailKey], &eventito)
+
+	var eventID string
+	if ding.Id != nil {
+		eventID = *ding.Id
+	}
+
+	if ding.CreatedAt != nil {
+		occurredAt, err := time.Parse(time.RFC3339, *ding.CreatedAt)
+		if err == nil {
+			return eventID, occurredAt
+		}
+	}
+
+	if eventito.Timestamp != nil && *eventito.Timestamp > 0 {
+		return eventID, time.UnixMilli(*eventito.Timestamp)
+	}
+
+	return eventID, time.Time{}
 }
 
 func expandedObject(raw json.RawMessage) map[string]json.RawMessage {

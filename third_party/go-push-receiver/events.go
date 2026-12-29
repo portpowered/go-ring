@@ -71,6 +71,11 @@ type HeartbeatError struct {
 	ErrorObj error
 }
 
+// CredentialsRejectedEvent ends a receiver that may only use saved credentials.
+type CredentialsRejectedEvent struct {
+	ErrorObj error
+}
+
 // UnauthorizedError is unauthorization error.
 type UnauthorizedError struct {
 	ErrorObj error

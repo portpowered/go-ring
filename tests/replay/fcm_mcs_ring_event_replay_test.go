@@ -129,7 +129,7 @@ func waitForFCMRingMessage(t *testing.T, ctx context.Context, events <-chan ring
 			switch event.Kind {
 			case ring.PushMessage:
 				return event
-			case ring.PushRetry:
+			case ring.PushRetry, ring.PushRejected:
 				t.Fatalf("FCM receiver rejected the synthetic MCS transcript: %v", event.Err)
 			case ring.PushCredentials, ring.PushRegistered, ring.PushConnected, ring.PushClosed:
 				continue

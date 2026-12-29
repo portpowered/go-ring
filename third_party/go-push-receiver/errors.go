@@ -37,6 +37,12 @@ func wrapError(cause error, operation string) error {
 // ErrGcmAuthorization is authorization error of GCM.
 var ErrGcmAuthorization error = terminalError("GCM authorization error")
 
+// ErrLoginRejected is a refused login on the message connection.
+var ErrLoginRejected error = terminalError("FCM message connection refused the login")
+
+// ErrLoginUnavailable is a login that failed for a temporary reason.
+var ErrLoginUnavailable error = terminalError("FCM message connection is unavailable")
+
 // ErrFcmNotEnoughData is error that data is not enough data from FCM.
 var ErrFcmNotEnoughData error = terminalError("data Enough from FCM")
 

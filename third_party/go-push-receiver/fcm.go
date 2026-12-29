@@ -16,6 +16,8 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
+	"sync"
 	"time"
 
 	"github.com/portpowered/go-ring/internal/generatedfcm"
@@ -29,6 +31,9 @@ const (
 	fidBytesLength    = 17
 	fidHeader         = 0b01110000
 	fidRandomBitsMask = 0b00010000
+
+	// connectionWorkers are the heartbeat and the reader of one connection.
+	connectionWorkers = 2
 )
 
 // FCMCredentials is the credentials returned by FCM.
@@ -63,8 +68,14 @@ func (c *Client) Subscribe(ctx context.Context) {
 		}
 
 		if err != nil {
+			if c.savedCredentialsOnly && credentialsRejected(err) {
+				c.emit(ctx, &CredentialsRejectedEvent{err})
+
+				return
+			}
+
 			if errors.Is(err, ErrGcmAuthorization) {
-				c.Events <- &UnauthorizedError{err}
+				c.emit(ctx, &UnauthorizedError{err})
 
 				c.creds = nil
 			}
@@ -74,7 +85,7 @@ func (c *Client) Subscribe(ctx context.Context) {
 			}
 			// retry
 			sleepDuration := c.backoff.duration()
-			c.Events <- &RetryEvent{err, sleepDuration}
+			c.emit(ctx, &RetryEvent{err, sleepDuration})
 
 			tick := time.After(sleepDuration)
 			select {
@@ -84,6 +95,34 @@ func (c *Client) Subscribe(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func credentialsRejected(err error) bool {
+	return errors.Is(err, ErrGcmAuthorization) || errors.Is(err, ErrLoginRejected)
+}
+
+// Register returns credentials that Google accepts, without opening the message
+// connection. It keeps saved credentials that pass the check-in. The check-in
+// can accept credentials that the message connection refuses, so a caller that
+// saw CredentialsRejectedEvent must register without them.
+func (c *Client) Register(ctx context.Context) (*FCMCredentials, error) {
+	if c.creds != nil {
+		_, err := c.checkIn(ctx, &checkInOption{c.creds.AndroidID, c.creds.SecurityToken})
+		if err == nil {
+			return c.creds, nil
+		}
+
+		if !errors.Is(err, ErrGcmAuthorization) {
+			return nil, err
+		}
+	}
+
+	err := c.register(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return c.creds, nil
 }
 
 func (c *Client) register(ctx context.Context) error {
@@ -103,7 +142,7 @@ func (c *Client) register(ctx context.Context) error {
 	}
 
 	c.creds = creds
-	c.Events <- &UpdateCredentialsEvent{creds}
+	c.emit(ctx, &UpdateCredentialsEvent{creds})
 
 	return nil
 }
@@ -127,15 +166,23 @@ func (c *Client) tryToConnect(ctx context.Context) (returnErr error) {
 		return wrapError(err, "dial failed to FCM")
 	}
 
+	mcs := c.newMCS(conn)
+
+	var workers sync.WaitGroup
+
+	// Both workers use the connection's state and send events, so they must end
+	// before the next connection starts and before Events closes.
 	defer func() {
+		cancelChild()
+
 		closeErr := conn.Close()
 		if closeErr != nil {
 			returnErr = errors.Join(returnErr, wrapError(closeErr, "close MCS connection"))
 		}
-	}()
 
-	mcs := c.newMCS(conn)
-	defer mcs.disconnect("disconnect")
+		workers.Wait()
+		mcs.disconnect(ctx, "disconnect")
+	}()
 
 	err = mcs.sendLoginPacket(childCtx, c.receivedPersistentID)
 	if err != nil {
@@ -143,36 +190,39 @@ func (c *Client) tryToConnect(ctx context.Context) (returnErr error) {
 	}
 
 	// start heartbeat
-	go c.heartbeat.start(
-		childCtx,
-		c.logger,
-		mcs.heartbeatAck,
-		func() error {
-			return mcs.sendHeartbeatPingPacket(childCtx)
-		},
-		func() {
-			mcs.disconnect("heartbeat")
-			cancelChild()
-		})
+	workers.Add(connectionWorkers)
+
+	go func() {
+		defer workers.Done()
+		defer cancelChild()
+
+		c.heartbeat.start(
+			childCtx,
+			c.logger,
+			mcs.heartbeatAck,
+			func() error {
+				return mcs.sendHeartbeatPingPacket(childCtx)
+			},
+			func() {
+				mcs.disconnect(ctx, "heartbeat")
+				cancelChild()
+			})
+	}()
+
+	readResult := make(chan error, 1)
+
+	go func() {
+		defer workers.Done()
+
+		readResult <- c.performRead(childCtx, mcs)
+	}()
 
 	select {
-	case err := <-c.asyncPerformRead(childCtx, mcs):
+	case err := <-readResult:
 		return err
 	case <-childCtx.Done():
 		return wrapError(childCtx.Err(), "MCS read cancelled")
 	}
-}
-
-func (c *Client) asyncPerformRead(ctx context.Context, mcs *mcs) <-chan error {
-	ch := make(chan error, 1)
-
-	go func() {
-		defer close(ch)
-
-		ch <- c.performRead(ctx, mcs)
-	}()
-
-	return ch
 }
 
 func (c *Client) performRead(ctx context.Context, mcs *mcs) error {
@@ -193,31 +243,48 @@ func (c *Client) performRead(ctx context.Context, mcs *mcs) error {
 			return ErrFcmNotEnoughData
 		}
 
-		err = c.onDataMessage(data.message)
+		err = c.onDataMessage(ctx, data.message)
 		if err != nil {
 			return wrapError(err, "process data message failed")
 		}
 	}
 }
 
-func (c *Client) onDataMessage(tagData proto.Message) error {
+func (c *Client) onDataMessage(ctx context.Context, tagData proto.Message) error {
 	switch data := tagData.(type) {
 	case *pb.LoginResponse:
-		c.receivedPersistentID = nil
-		c.Events <- &ConnectedEvent{data.GetServerTimestamp()}
-	case *pb.DataMessageStanza:
-		// To avoid error loops, last streamId is notified even when an error occurs.
-		c.receivedPersistentID = append(c.receivedPersistentID, data.GetPersistentId())
-
-		event, err := decryptData(data, c.creds)
-		if err != nil {
-			return err
+		if data.GetError() != nil {
+			return loginError(data.GetError().GetCode())
 		}
 
-		c.Events <- event
+		c.receivedPersistentID = nil
+		c.emit(ctx, &ConnectedEvent{data.GetServerTimestamp()})
+	case *pb.DataMessageStanza:
+		event, err := decryptData(data, c.creds)
+		if err == nil && !c.emit(ctx, event) {
+			// The next login does not report this message, so Google sends it again.
+			return wrapError(ctx.Err(), "deliver message event")
+		}
+
+		// A message that cannot be read is reported too. Google would repeat it forever.
+		c.receivedPersistentID = append(c.receivedPersistentID, data.GetPersistentId())
+
+		return err
 	}
 
 	return nil
+}
+
+// loginError tells a refused login from one that can work later. The codes are
+// those of HTTP.
+func loginError(code int32) error {
+	operation := fmt.Sprintf("login error code %d", code)
+	if code >= http.StatusInternalServerError ||
+		code == http.StatusTooManyRequests || code == http.StatusRequestTimeout {
+		return wrapError(ErrLoginUnavailable, operation)
+	}
+
+	return wrapError(ErrLoginRejected, operation)
 }
 
 func (c *Client) installFCM(ctx context.Context) (*generatedfcm.InstallationResponse, error) {

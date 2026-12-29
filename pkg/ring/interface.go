@@ -91,6 +91,8 @@ type ClientAPI interface {
 	OpenSignaling(ctx context.Context, request OpenSignalingRequest) (*SignalingConnection, error)
 	ConnectEvents(ctx context.Context, request ConnectEventsRequest) (*EventConnection, error)
 	ConnectPush(ctx context.Context, request ConnectPushRequest) (*PushConnection, error)
+	ListenPush(ctx context.Context, request ListenPushRequest) (*PushConnection, error)
+	RegisterPushReceiver(ctx context.Context, request RegisterPushReceiverRequest) (*PushReceiver, error)
 	RegisterPushDevice(ctx context.Context, request RegisterPushDeviceRequest) error
 	SubscribeDeviceDing(ctx context.Context, request DeviceIDRequest) error
 	SubscribeDeviceMotion(ctx context.Context, request DeviceIDRequest) error

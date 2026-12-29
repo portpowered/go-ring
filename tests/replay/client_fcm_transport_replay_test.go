@@ -97,6 +97,8 @@ func TestConnectPushReportsPairedRingRegistrationFailure(t *testing.T) {
 			Token:       "synthetic-fcm-token",
 			DeviceID:    "",
 			Action:      "",
+			EventID:     "",
+			OccurredAt:  time.Time{},
 			Credentials: json.RawMessage(`{"token":"synthetic-fcm-token"}`),
 			Data:        nil,
 			Err:         nil,

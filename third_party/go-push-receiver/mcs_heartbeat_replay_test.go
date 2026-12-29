@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -54,7 +55,7 @@ func TestMCSHeartbeatFramesMatchPairedTranscript(t *testing.T) {
 		conn:             client,
 		logger:           slog.New(slog.DiscardHandler),
 		creds:            nil,
-		incomingStreamId: 0,
+		incomingStreamID: atomic.Int32{},
 		heartbeatAck:     make(chan bool, 1),
 		heartbeat:        nil,
 		disconnectDm:     sync.Once{},
@@ -103,7 +104,7 @@ func TestMCSHeartbeatFramesMatchPairedTranscript(t *testing.T) {
 	_, err = peer.Write(frame)
 	require.NoError(t, err)
 	require.NoError(t, <-consume)
-	require.Equal(t, ack.GetLastStreamIdReceived(), stream.incomingStreamId)
+	require.Equal(t, ack.GetLastStreamIdReceived(), stream.incomingStreamID.Load())
 	require.True(t, <-stream.heartbeatAck)
 }
 

@@ -44,7 +44,7 @@ for event := range push.Events() {
 	case ring.PushRetry:
 		log.Printf("push receiver will retry: %v", event.Err)
 	case ring.PushClosed:
-		return nil
+		// The message connection closed. The events channel closes at the end.
 	}
 }
 ```
@@ -54,6 +54,60 @@ do not put them in logs or source control. `PushConnection.Close` stops the
 receiver; its event channel closes when the connection ends. For applications
 that manage FCM registration themselves, the client also exposes
 `RegisterPushDevice`, `SubscribeDeviceDing`, and `SubscribeDeviceMotion`.
+
+## Register and listen in different processes
+
+A server can keep the Ring login in one process and receive notifications in
+another. The first process calls `RegisterPushReceiver`, which registers with
+Google without opening the message connection. It then gives the token to Ring
+and subscribes the devices.
+
+```go
+receiver, err := client.RegisterPushReceiver(ctx, ring.RegisterPushReceiverRequest{
+	Credentials: savedFCMCredentials, // empty for a first registration
+})
+if err != nil {
+	return err
+}
+if err := client.RegisterPushDevice(ctx, ring.RegisterPushDeviceRequest{Auth: auth, Token: receiver.Token}); err != nil {
+	return err
+}
+if err := client.SubscribeDeviceDing(ctx, ring.DeviceIDRequest{Auth: auth, DeviceID: deviceID}); err != nil {
+	return err
+}
+return saveFCMCredentials(receiver.Credentials)
+```
+
+`RegisterPushReceiver` keeps saved credentials that pass Google's check-in, so
+you can call it again without adding a receiver. Malformed credentials are a
+bad-request error.
+
+The second process calls `ListenPush` with the credentials alone. It needs no
+Ring access token and never contacts Ring.
+
+```go
+push, err := client.ListenPush(ctx, ring.ListenPushRequest{Credentials: receiver.Credentials})
+```
+
+It reconnects after a network failure or a temporary Google error.
+`ring.PushRejected` is its last event when Google no longer accepts the
+credentials. To recover, call `RegisterPushReceiver` with empty `Credentials`,
+then repeat `RegisterPushDevice` and the device subscriptions with the new
+token. Do not pass the rejected credentials: the check-in can still accept them,
+and you would get the same receiver back.
+
+```go
+receiver, err := client.RegisterPushReceiver(ctx, ring.RegisterPushReceiverRequest{})
+```
+
+## Event identity and time
+
+`FCMEvent.Action` is `ring.PushActionDing` for a press and
+`ring.PushActionMotion` for motion. Other notifications keep Ring's own name.
+`FCMEvent.EventID` is Ring's identifier for the event. Google can deliver a
+notification again after a reconnect, so use it to ignore repeats.
+`FCMEvent.OccurredAt` is the time Ring gives for the event. Both are empty when
+the notification does not carry them.
 
 ## Signaling WebSocket subscription
 

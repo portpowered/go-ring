@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/portpowered/go-ring/internal/testkit/replay"
 	"github.com/portpowered/go-ring/pkg/ring"
@@ -91,6 +92,8 @@ func syntheticPushCredentialsSource() ring.FCMSource {
 			Token:       "synthetic-fcm-token",
 			DeviceID:    "",
 			Action:      "",
+			EventID:     "",
+			OccurredAt:  time.Time{},
 			Credentials: json.RawMessage(`{"token":"synthetic-fcm-token"}`),
 			Data:        nil,
 			Err:         nil,

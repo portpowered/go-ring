@@ -314,6 +314,9 @@ function generateFCM() {
     ['FCMPushCategoryKey', fcm.components.schemas.RingPushNotificationConfig, 'category', 'RingPushNotificationConfig.category'],
     ['FCMPushPayloadDeviceKey', fcm.components.schemas.RingPushNotificationPayload, 'device', 'RingPushNotificationPayload.device'],
     ['FCMPushPayloadGCMDataKey', fcm.components.schemas.RingPushNotificationPayload, 'gcmData', 'RingPushNotificationPayload.gcmData'],
+    ['FCMPushPayloadEventKey', fcm.components.schemas.RingPushNotificationPayload, 'event', 'RingPushNotificationPayload.event'],
+    ['FCMPushEventDingKey', fcm.components.schemas.RingPushNotificationEvent, 'ding', 'RingPushNotificationEvent.ding'],
+    ['FCMPushEventDetailKey', fcm.components.schemas.RingPushNotificationEvent, 'eventito', 'RingPushNotificationEvent.eventito'],
     ['FCMPushDeviceIDKey', fcm.components.schemas.RingPushNotificationDevice, 'id', 'RingPushNotificationDevice.id'],
     ['FCMPushGCMActionKey', fcm.components.schemas.RingPushNotificationGCMData, 'action', 'RingPushNotificationGCMData.action'],
   ];
