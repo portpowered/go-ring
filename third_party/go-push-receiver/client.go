@@ -86,6 +86,22 @@ func (c *Client) post(ctx context.Context, request *http.Request) (*http.Respons
 	return res, nil
 }
 
+// emit delivers an event unless ctx ends while nobody reads.
+func (c *Client) emit(ctx context.Context, event Event) { emitEvent(ctx, c.Events, event) }
+
+func emitEvent(ctx context.Context, events chan<- Event, event Event) {
+	select {
+	case events <- event:
+		return
+	default:
+	}
+
+	select {
+	case events <- event:
+	case <-ctx.Done():
+	}
+}
+
 // setDefaultOptions set default options.
 func (c *Client) setDefaultOptions() {
 	// set defaults

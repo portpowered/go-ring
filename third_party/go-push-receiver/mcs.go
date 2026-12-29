@@ -52,12 +52,17 @@ func (c *Client) newMCS(conn net.Conn) *mcs {
 	}
 }
 
-func (mcs *mcs) disconnect(reason string) {
+func (mcs *mcs) disconnect(ctx context.Context, reason string) {
 	mcs.disconnectDm.Do(func() {
-		close(mcs.heartbeatAck)
-
-		mcs.events <- &DisconnectedEvent{Reason: reason}
+		emitEvent(ctx, mcs.events, &DisconnectedEvent{Reason: reason})
 	})
+}
+
+func (mcs *mcs) acknowledgeHeartbeat(ctx context.Context) {
+	select {
+	case mcs.heartbeatAck <- true:
+	case <-ctx.Done():
+	}
 }
 
 func (mcs *mcs) sendLoginPacket(ctx context.Context, receivedPersistentID []string) error {
@@ -236,13 +241,12 @@ func (mcs *mcs) handleTag(ctx context.Context, receive proto.Message) error {
 	case *pb.HeartbeatPing:
 		mcs.updateIncomingStreamID(message.GetLastStreamIdReceived())
 
-		mcs.heartbeatAck <- true
+		mcs.acknowledgeHeartbeat(ctx)
 
 		return mcs.sendHeartbeatAckPacket(ctx)
 	case *pb.HeartbeatAck:
 		mcs.updateIncomingStreamID(message.GetLastStreamIdReceived())
-
-		mcs.heartbeatAck <- true
+		mcs.acknowledgeHeartbeat(ctx)
 	case *pb.LoginResponse:
 		mcs.updateIncomingStreamID(message.GetLastStreamIdReceived())
 	case *pb.IqStanza:

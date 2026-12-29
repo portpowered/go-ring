@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"sync"
 	"time"
 
 	"github.com/portpowered/go-ring/internal/generatedfcm"
@@ -29,6 +30,9 @@ const (
 	fidBytesLength    = 17
 	fidHeader         = 0b01110000
 	fidRandomBitsMask = 0b00010000
+
+	// connectionWorkers are the heartbeat and the reader of one connection.
+	connectionWorkers = 2
 )
 
 // FCMCredentials is the credentials returned by FCM.
@@ -64,13 +68,13 @@ func (c *Client) Subscribe(ctx context.Context) {
 
 		if err != nil {
 			if c.savedCredentialsOnly && credentialsRejected(err) {
-				c.Events <- &CredentialsRejectedEvent{err}
+				c.emit(ctx, &CredentialsRejectedEvent{err})
 
 				return
 			}
 
 			if errors.Is(err, ErrGcmAuthorization) {
-				c.Events <- &UnauthorizedError{err}
+				c.emit(ctx, &UnauthorizedError{err})
 
 				c.creds = nil
 			}
@@ -80,7 +84,7 @@ func (c *Client) Subscribe(ctx context.Context) {
 			}
 			// retry
 			sleepDuration := c.backoff.duration()
-			c.Events <- &RetryEvent{err, sleepDuration}
+			c.emit(ctx, &RetryEvent{err, sleepDuration})
 
 			tick := time.After(sleepDuration)
 			select {
@@ -136,7 +140,7 @@ func (c *Client) register(ctx context.Context) error {
 	}
 
 	c.creds = creds
-	c.Events <- &UpdateCredentialsEvent{creds}
+	c.emit(ctx, &UpdateCredentialsEvent{creds})
 
 	return nil
 }
@@ -160,15 +164,23 @@ func (c *Client) tryToConnect(ctx context.Context) (returnErr error) {
 		return wrapError(err, "dial failed to FCM")
 	}
 
+	mcs := c.newMCS(conn)
+
+	var workers sync.WaitGroup
+
+	// Both workers use the connection's state and send events, so they must end
+	// before the next connection starts and before Events closes.
 	defer func() {
+		cancelChild()
+
 		closeErr := conn.Close()
 		if closeErr != nil {
 			returnErr = errors.Join(returnErr, wrapError(closeErr, "close MCS connection"))
 		}
-	}()
 
-	mcs := c.newMCS(conn)
-	defer mcs.disconnect("disconnect")
+		workers.Wait()
+		mcs.disconnect(ctx, "disconnect")
+	}()
 
 	err = mcs.sendLoginPacket(childCtx, c.receivedPersistentID)
 	if err != nil {
@@ -176,36 +188,39 @@ func (c *Client) tryToConnect(ctx context.Context) (returnErr error) {
 	}
 
 	// start heartbeat
-	go c.heartbeat.start(
-		childCtx,
-		c.logger,
-		mcs.heartbeatAck,
-		func() error {
-			return mcs.sendHeartbeatPingPacket(childCtx)
-		},
-		func() {
-			mcs.disconnect("heartbeat")
-			cancelChild()
-		})
+	workers.Add(connectionWorkers)
+
+	go func() {
+		defer workers.Done()
+		defer cancelChild()
+
+		c.heartbeat.start(
+			childCtx,
+			c.logger,
+			mcs.heartbeatAck,
+			func() error {
+				return mcs.sendHeartbeatPingPacket(childCtx)
+			},
+			func() {
+				mcs.disconnect(ctx, "heartbeat")
+				cancelChild()
+			})
+	}()
+
+	readResult := make(chan error, 1)
+
+	go func() {
+		defer workers.Done()
+
+		readResult <- c.performRead(childCtx, mcs)
+	}()
 
 	select {
-	case err := <-c.asyncPerformRead(childCtx, mcs):
+	case err := <-readResult:
 		return err
 	case <-childCtx.Done():
 		return wrapError(childCtx.Err(), "MCS read cancelled")
 	}
-}
-
-func (c *Client) asyncPerformRead(ctx context.Context, mcs *mcs) <-chan error {
-	ch := make(chan error, 1)
-
-	go func() {
-		defer close(ch)
-
-		ch <- c.performRead(ctx, mcs)
-	}()
-
-	return ch
 }
 
 func (c *Client) performRead(ctx context.Context, mcs *mcs) error {
@@ -226,14 +241,14 @@ func (c *Client) performRead(ctx context.Context, mcs *mcs) error {
 			return ErrFcmNotEnoughData
 		}
 
-		err = c.onDataMessage(data.message)
+		err = c.onDataMessage(ctx, data.message)
 		if err != nil {
 			return wrapError(err, "process data message failed")
 		}
 	}
 }
 
-func (c *Client) onDataMessage(tagData proto.Message) error {
+func (c *Client) onDataMessage(ctx context.Context, tagData proto.Message) error {
 	switch data := tagData.(type) {
 	case *pb.LoginResponse:
 		if data.GetError() != nil {
@@ -241,7 +256,7 @@ func (c *Client) onDataMessage(tagData proto.Message) error {
 		}
 
 		c.receivedPersistentID = nil
-		c.Events <- &ConnectedEvent{data.GetServerTimestamp()}
+		c.emit(ctx, &ConnectedEvent{data.GetServerTimestamp()})
 	case *pb.DataMessageStanza:
 		// To avoid error loops, last streamId is notified even when an error occurs.
 		c.receivedPersistentID = append(c.receivedPersistentID, data.GetPersistentId())
@@ -251,7 +266,7 @@ func (c *Client) onDataMessage(tagData proto.Message) error {
 			return err
 		}
 
-		c.Events <- event
+		c.emit(ctx, event)
 	}
 
 	return nil
