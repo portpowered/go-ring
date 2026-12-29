@@ -157,8 +157,9 @@ func Listen(
 }
 
 // Register returns a receiver token and credentials that Google accepts without
-// opening the message connection. Saved credentials are kept unless Google
-// rejects them.
+// opening the message connection. It keeps saved credentials that pass Google's
+// check-in. Pass none after KindRejected, because the check-in can accept
+// credentials that the message connection refuses.
 func Register(
 	ctx context.Context,
 	saved json.RawMessage,

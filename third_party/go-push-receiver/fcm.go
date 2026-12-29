@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/http"
 	"sync"
 	"time"
 
@@ -101,8 +102,9 @@ func credentialsRejected(err error) bool {
 }
 
 // Register returns credentials that Google accepts, without opening the message
-// connection. It checks saved credentials first and replaces them only when
-// Google rejects them.
+// connection. It keeps saved credentials that pass the check-in. The check-in
+// can accept credentials that the message connection refuses, so a caller that
+// saw CredentialsRejectedEvent must register without them.
 func (c *Client) Register(ctx context.Context) (*FCMCredentials, error) {
 	if c.creds != nil {
 		_, err := c.checkIn(ctx, &checkInOption{c.creds.AndroidID, c.creds.SecurityToken})
@@ -252,24 +254,37 @@ func (c *Client) onDataMessage(ctx context.Context, tagData proto.Message) error
 	switch data := tagData.(type) {
 	case *pb.LoginResponse:
 		if data.GetError() != nil {
-			return ErrLoginRejected
+			return loginError(data.GetError().GetCode())
 		}
 
 		c.receivedPersistentID = nil
 		c.emit(ctx, &ConnectedEvent{data.GetServerTimestamp()})
 	case *pb.DataMessageStanza:
-		// To avoid error loops, last streamId is notified even when an error occurs.
-		c.receivedPersistentID = append(c.receivedPersistentID, data.GetPersistentId())
-
 		event, err := decryptData(data, c.creds)
-		if err != nil {
-			return err
+		if err == nil && !c.emit(ctx, event) {
+			// The next login does not report this message, so Google sends it again.
+			return wrapError(ctx.Err(), "deliver message event")
 		}
 
-		c.emit(ctx, event)
+		// A message that cannot be read is reported too. Google would repeat it forever.
+		c.receivedPersistentID = append(c.receivedPersistentID, data.GetPersistentId())
+
+		return err
 	}
 
 	return nil
+}
+
+// loginError tells a refused login from one that can work later. The codes are
+// those of HTTP.
+func loginError(code int32) error {
+	operation := fmt.Sprintf("login error code %d", code)
+	if code >= http.StatusInternalServerError ||
+		code == http.StatusTooManyRequests || code == http.StatusRequestTimeout {
+		return wrapError(ErrLoginUnavailable, operation)
+	}
+
+	return wrapError(ErrLoginRejected, operation)
 }
 
 func (c *Client) installFCM(ctx context.Context) (*generatedfcm.InstallationResponse, error) {

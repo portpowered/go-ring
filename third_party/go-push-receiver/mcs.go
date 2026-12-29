@@ -15,6 +15,7 @@ import (
 	"net"
 	"strconv"
 	"sync"
+	"sync/atomic"
 
 	pb "github.com/portpowered/go-ring/third_party/go-push-receiver/pb/mcs"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -28,7 +29,7 @@ type mcs struct {
 	conn             net.Conn
 	logger           *slog.Logger
 	creds            *FCMCredentials
-	incomingStreamId int32
+	incomingStreamID atomic.Int32 // The reader writes it, the heartbeat reads it.
 	heartbeatAck     chan bool
 	heartbeat        *Heartbeat
 	disconnectDm     sync.Once
@@ -44,7 +45,7 @@ func (c *Client) newMCS(conn net.Conn) *mcs {
 		conn:             conn,
 		logger:           c.logger,
 		creds:            c.creds,
-		incomingStreamId: 0,
+		incomingStreamID: atomic.Int32{},
 		heartbeatAck:     make(chan bool),
 		heartbeat:        c.heartbeat,
 		disconnectDm:     sync.Once{},
@@ -104,7 +105,7 @@ func (mcs *mcs) sendLoginPacket(ctx context.Context, receivedPersistentID []stri
 
 func (mcs *mcs) sendHeartbeatPingPacket(ctx context.Context) error {
 	request := &pb.HeartbeatPing{
-		LastStreamIdReceived: proto.Int32(mcs.incomingStreamId),
+		LastStreamIdReceived: proto.Int32(mcs.incomingStreamID.Load()),
 	}
 
 	return mcs.sendRequest(ctx, tagHeartbeatPing, request, false)
@@ -112,7 +113,7 @@ func (mcs *mcs) sendHeartbeatPingPacket(ctx context.Context) error {
 
 func (mcs *mcs) sendHeartbeatAckPacket(ctx context.Context) error {
 	request := &pb.HeartbeatAck{
-		LastStreamIdReceived: proto.Int32(mcs.incomingStreamId),
+		LastStreamIdReceived: proto.Int32(mcs.incomingStreamID.Load()),
 	}
 
 	return mcs.sendRequest(ctx, tagHeartbeatAck, request, false)
@@ -258,7 +259,7 @@ func (mcs *mcs) handleTag(ctx context.Context, receive proto.Message) error {
 
 func (mcs *mcs) updateIncomingStreamID(lastStreamIDReceived int32) {
 	if lastStreamIDReceived > 0 {
-		mcs.incomingStreamId = lastStreamIDReceived
+		mcs.incomingStreamID.Store(lastStreamIDReceived)
 	}
 }
 

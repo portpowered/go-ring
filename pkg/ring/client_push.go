@@ -74,6 +74,7 @@ const (
 	PushRetry       FCMEventKind = "retry"
 	PushClosed      FCMEventKind = "closed"
 	// PushRejected ends a ListenPush connection whose credentials no longer work.
+	// Call RegisterPushReceiver without credentials to replace them.
 	PushRejected FCMEventKind = "rejected"
 )
 
@@ -234,7 +235,7 @@ func (c *Client) ConnectPush(ctx context.Context, req ConnectPushRequest) (*Push
 }
 
 // RegisterPushReceiverRequest holds the credentials from an earlier
-// registration, or none for a first one.
+// registration. Leave them empty for a first one and after PushRejected.
 type RegisterPushReceiverRequest struct {
 	Credentials json.RawMessage
 }
@@ -247,10 +248,15 @@ type PushReceiver struct {
 }
 
 // RegisterPushReceiver registers a receiver with Google without opening the
-// message connection and without contacting Ring. Saved credentials are checked
-// and kept. A new receiver is registered only when Google rejects them.
+// message connection and without contacting Ring. Saved credentials that pass
+// Google's check-in are kept. The check-in can accept credentials that ListenPush
+// cannot use, so pass none after PushRejected to get a new receiver.
 func (c *Client) RegisterPushReceiver(ctx context.Context, req RegisterPushReceiverRequest) (*PushReceiver, error) {
 	token, credentials, err := push.Register(ctx, req.Credentials, c.fcmHTTPTransport)
+	if ringapimodels.IsBadRequestError(err) {
+		return nil, ringapimodels.NewBadRequestError("invalid saved push credentials", err)
+	}
+
 	if err != nil {
 		return nil, ringapimodels.NewConnectionError("register push receiver", err)
 	}
@@ -266,7 +272,8 @@ type ListenPushRequest struct {
 // ListenPush receives notifications for a registration that already exists. It
 // needs no Ring access token and never contacts Ring. It reconnects after a
 // network failure. When Google rejects the credentials it sends PushRejected and
-// ends, so that the owner of the registration can replace it.
+// ends. The owner of the registration then calls RegisterPushReceiver without
+// credentials.
 func (c *Client) ListenPush(ctx context.Context, req ListenPushRequest) (*PushConnection, error) {
 	if len(req.Credentials) == 0 {
 		return nil, ringapimodels.NewBadRequestError("push credentials are required", nil)
@@ -317,6 +324,7 @@ func (p *PushConnection) Close() error {
 func (p *PushConnection) run(stream <-chan FCMEvent, deviceIDs []int64, ding, motion bool) {
 	defer close(p.done)
 	defer close(p.events)
+	defer p.cancel()
 
 	for {
 		var event FCMEvent

@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/portpowered/go-ring/internal/ringerrors"
 	"github.com/portpowered/go-ring/internal/testkit/replay"
 	"github.com/portpowered/go-ring/pkg/ring"
+	"github.com/portpowered/go-ring/pkg/ringapimodels"
 	mcsPB "github.com/portpowered/go-ring/third_party/go-push-receiver/pb/mcs"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
@@ -113,10 +115,63 @@ func TestListenPushStopsWhenCredentialsAreRejected(t *testing.T) {
 	require.Equal(t, 1, requests, "a rejected listener must not register a new receiver")
 }
 
-func TestListenPushStopsWhenTheLoginIsRefused(t *testing.T) {
+// Google's check-in still accepts credentials whose login it refuses.
+func TestRejectedListenerRecoversWithEmptyCredentials(t *testing.T) {
 	t.Parallel()
 
-	events := listenToMCSPeer(t, func(_ context.Context, peer *tls.Conn) {
+	var last ring.FCMEvent
+
+	for event := range listenToMCSPeer(t, serveFCMLoginError(t, http.StatusUnauthorized)) {
+		require.NotEqual(t, ring.PushConnected, event.Kind)
+
+		last = event
+	}
+
+	require.Equal(t, ring.PushRejected, last.Kind)
+	require.ErrorContains(t, last.Err, "401")
+
+	rejected := loadFCMRingEventTranscript(t).Credentials
+	transport := replay.NewTransport(
+		slices.Concat(loadFCMExchanges(t, "checkin-existing"), loadFCMExchanges(t, fcmRegistrationFixtures()...))...,
+	)
+	client := newOfflineRingClient(t, fcmReplayNormalizer{next: transport}, nil)
+
+	same, err := client.RegisterPushReceiver(t.Context(), ring.RegisterPushReceiverRequest{Credentials: rejected})
+	require.NoError(t, err)
+	require.NotContains(t, string(same.Credentials), "legacy-registration-token")
+
+	replaced, err := client.RegisterPushReceiver(t.Context(), ring.RegisterPushReceiverRequest{Credentials: nil})
+	require.NoError(t, err)
+	require.Contains(t, string(replaced.Credentials), "legacy-registration-token")
+	require.NoError(t, transport.AssertConsumed())
+}
+
+func TestListenPushRetriesATemporaryLoginError(t *testing.T) {
+	t.Parallel()
+
+	for _, code := range []int32{http.StatusRequestTimeout, http.StatusTooManyRequests, http.StatusServiceUnavailable} {
+		t.Run(http.StatusText(int(code)), func(t *testing.T) {
+			t.Parallel()
+
+			for event := range listenToMCSPeer(t, serveFCMLoginError(t, code)) {
+				require.NotEqual(t, ring.PushRejected, event.Kind)
+
+				if event.Kind == ring.PushRetry {
+					require.Error(t, event.Err)
+
+					return
+				}
+			}
+
+			t.Fatal("listener ended after a temporary login error")
+		})
+	}
+}
+
+func serveFCMLoginError(t *testing.T, code int32) func(context.Context, *tls.Conn) {
+	t.Helper()
+
+	return func(_ context.Context, peer *tls.Conn) {
 		defer func() { _ = peer.Close() }()
 
 		version, _, _, err := readReplayMCSFrame(peer, true)
@@ -129,7 +184,7 @@ func TestListenPushStopsWhenTheLoginIsRefused(t *testing.T) {
 		//nolint:exhaustruct // The refused login carries only the required fields and the error.
 		response, err := proto.Marshal(&mcsPB.LoginResponse{
 			Id:    proto.String("synthetic-login"),
-			Error: &mcsPB.ErrorInfo{Code: proto.Int32(http.StatusUnauthorized)},
+			Error: &mcsPB.ErrorInfo{Code: proto.Int32(code)},
 		})
 		if err != nil {
 			t.Errorf("encode login response: %v", err)
@@ -141,18 +196,48 @@ func TestListenPushStopsWhenTheLoginIsRefused(t *testing.T) {
 		if err != nil {
 			t.Errorf("write login response: %v", err)
 		}
-	})
-
-	var last ring.FCMEvent
-
-	for event := range events {
-		require.NotEqual(t, ring.PushConnected, event.Kind)
-
-		last = event
 	}
+}
 
-	require.Equal(t, ring.PushRejected, last.Kind)
-	require.Error(t, last.Err)
+func TestListenPushReleasesTheSourceAfterRejection(t *testing.T) {
+	t.Parallel()
+
+	released := make(chan struct{})
+	client, err := ring.NewClient(ring.WithFCMSource(
+		func(ctx context.Context, _ json.RawMessage) (<-chan ring.FCMEvent, error) {
+			events := make(chan ring.FCMEvent, 1)
+			//nolint:exhaustruct // Only the kind matters here.
+			events <- ring.FCMEvent{Kind: ring.PushRejected}
+
+			context.AfterFunc(ctx, func() { close(released) })
+
+			return events, nil
+		}))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = client.Close() })
+
+	_, err = client.ListenPush(t.Context(), ring.ListenPushRequest{Credentials: json.RawMessage(`{}`)})
+	require.NoError(t, err)
+
+	select {
+	case <-released:
+	case <-time.After(fcmReplayTimeout):
+		t.Fatal("the source kept running after the connection ended")
+	}
+}
+
+func TestRegisterPushReceiverReportsMalformedCredentialsAsABadRequest(t *testing.T) {
+	t.Parallel()
+
+	client := newOfflineRingClient(t, forbiddenRingTransport{t: t}, nil)
+
+	for _, credentials := range []string{`{`, `{}`} {
+		_, err := client.RegisterPushReceiver(t.Context(), ring.RegisterPushReceiverRequest{
+			Credentials: json.RawMessage(credentials),
+		})
+		require.True(t, ringapimodels.IsBadRequestError(err), err)
+		require.False(t, ringapimodels.IsConnectionError(err), err)
+	}
 }
 
 func TestListenPushRequiresCredentials(t *testing.T) {

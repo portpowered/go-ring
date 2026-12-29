@@ -86,19 +86,21 @@ func (c *Client) post(ctx context.Context, request *http.Request) (*http.Respons
 	return res, nil
 }
 
-// emit delivers an event unless ctx ends while nobody reads.
-func (c *Client) emit(ctx context.Context, event Event) { emitEvent(ctx, c.Events, event) }
+// emit reports whether it delivered the event before ctx ended.
+func (c *Client) emit(ctx context.Context, event Event) bool { return emitEvent(ctx, c.Events, event) }
 
-func emitEvent(ctx context.Context, events chan<- Event, event Event) {
+func emitEvent(ctx context.Context, events chan<- Event, event Event) bool {
 	select {
 	case events <- event:
-		return
+		return true
 	default:
 	}
 
 	select {
 	case events <- event:
+		return true
 	case <-ctx.Done():
+		return false
 	}
 }
 
