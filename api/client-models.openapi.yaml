@@ -44,8 +44,8 @@ components:
         last_update: {type: [string, 'null']}
     DeviceCapability:
       type: string
-      description: A supported operation confirmed by an explicit inventory field. Unknown server capabilities remain representable.
-      x-extensible-enum: [light, motion_detection, siren, live_view, ptz_pan_step, ptz_tilt_step, ptz_pan_continuous, ptz_tilt_continuous]
+      description: A feature that the device has, known from its model or from an explicit inventory field. Unknown server capabilities remain representable.
+      x-extensible-enum: [light, motion_detection, siren, live_view, ptz_pan_step, ptz_tilt_step, ptz_pan_continuous, ptz_tilt_continuous, history, volume, battery, open, knock, pre_roll, ding]
     DeviceType:
       type: string
       description: Normalized device class derived from a known hardware kind or explicit family. Unknown kinds remain OTHER; live-view support alone does not classify hardware.
@@ -53,7 +53,7 @@ components:
       x-enum-varnames: [DeviceTypeCamera, DeviceTypeDoorbell, DeviceTypeChime, DeviceTypeOther]
     Device:
       type: object
-      description: One account device. An absent capability means support was not confirmed by inventory; it does not prove the operation is unsupported.
+      description: One account device. An absent capability means neither the model nor the inventory confirms it; it does not prove the operation is unsupported.
       required: [id, name, kind, family, type, address, timezone, capabilities]
       properties:
         id: {type: string, x-go-name: ID}

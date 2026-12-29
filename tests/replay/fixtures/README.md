@@ -11,6 +11,7 @@ the final directory labels the evidence behind each case:
 | `http/baseline/` | Inherited, sanitized response fixtures whose original capture date and account provenance are unavailable. |
 | `http/reference/` | Source-derived request contracts for intercom unlock and FCM registration/subscriptions. These are not claims of captured Ring traffic. Each fixture names its source. |
 | `http/synthetic/paired/` | Thirty-eight hand-authored, schema-shaped HTTP request/response pairs. They use fixed synthetic credentials, identifiers, and response values; they are not copied captures or provider observations. A separate synthetic signaling-ticket pair covers the thirty-ninth OpenAPI operation. |
+| `models/reference/` | The model name and capabilities that python-ring-doorbell gives for every device kind it lists, written by running its `has_capability` at the commit in `source`. It is a comparison with another client, not provider evidence. |
 | `push/` | Authored FCM notification examples used to test typed event extraction; live event payloads have not yet been captured. |
 | `auth/synthetic/`, `account/synthetic/`, `http/synthetic/`, `media/synthetic/`, `signaling/synthetic/` | Authored failure, edge, and compatibility cases. These are test inputs, not observations of the current service. |
 | `schemas/` | JSON schemas used to validate historical fixture shape. |

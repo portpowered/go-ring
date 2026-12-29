@@ -101,8 +101,14 @@ func TestRecordedDeviceListAndGetDevice(t *testing.T) {
 		require.Empty(t, cams[0].Family, "v3 capture does not declare a family")
 		require.Equal(t, address, cams[0].Address)
 		require.Equal(t, timezone, cams[0].Timezone)
-		require.True(t, cams[0].Supports(ringapimodels.DeviceCapabilityPtzPanStep))
-		require.True(t, cams[0].Supports(ringapimodels.DeviceCapabilityLiveView))
+		require.ElementsMatch(t, []ringapimodels.DeviceCapability{
+			ringapimodels.DeviceCapabilityHistory, ringapimodels.DeviceCapabilityLiveView,
+			ringapimodels.DeviceCapabilityMotionDetection, ringapimodels.DeviceCapabilitySiren,
+			ringapimodels.DeviceCapabilityPtzPanStep, ringapimodels.DeviceCapabilityPtzTiltStep,
+			ringapimodels.DeviceCapabilityPtzPanContinuous, ringapimodels.DeviceCapabilityPtzTiltContinuous,
+		}, cams[0].Capabilities, "a wired camera reports a battery life but has no battery")
+		require.NotNil(t, cams[0].MotionDetectionEnabled)
+		require.False(t, *cams[0].MotionDetectionEnabled, "the captured camera has it switched off")
 		require.NoError(t, transport.AssertConsumed())
 	}
 }

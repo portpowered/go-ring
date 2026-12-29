@@ -113,7 +113,7 @@ type ConnectionState = ringtypes.ConnectionState
 // DetailDeviceFamily Open device family in detail and inventory responses.
 type DetailDeviceFamily = ringtypes.DeviceFamily
 
-// Device One account device. An absent capability means support was not confirmed by inventory; it does not prove the operation is unsupported.
+// Device One account device. An absent capability means neither the model nor the inventory confirms it; it does not prove the operation is unsupported.
 type Device struct {
 	Address      string             `json:"address"`
 	Capabilities []DeviceCapability `json:"capabilities"`
@@ -143,7 +143,7 @@ type DeviceAlerts struct {
 	Connection *ConnectionState `json:"connection,omitempty"`
 }
 
-// DeviceCapability A supported operation confirmed by an explicit inventory field. Unknown server capabilities remain representable.
+// DeviceCapability A feature that the device has, known from its model or from an explicit inventory field. Unknown server capabilities remain representable.
 type DeviceCapability = string
 
 // DeviceDetail SDK projection of the generated device-detail wire response; operation sets are derived separately.

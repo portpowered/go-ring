@@ -37,6 +37,8 @@ func TestDeviceIdentityReplay(t *testing.T) {
 		{kind: "explicit_chime", family: familyPointer(generatedhttp.Chimes), want: ringapimodels.DeviceTypeChime},
 		{kind: "future_model_with_family", family: familyPointer(generatedhttp.StickupCams),
 			want: ringapimodels.DeviceTypeCamera},
+		{kind: "shared_doorbell", family: familyPointer(generatedhttp.AuthorizedDoorbots),
+			want: ringapimodels.DeviceTypeDoorbell},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
 			t.Parallel()

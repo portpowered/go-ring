@@ -20,6 +20,7 @@ const (
 	ChimePro   ChimeDeviceKind = "chime_pro"
 	ChimeProV2 ChimeDeviceKind = "chime_pro_v2"
 	ChimeV2    ChimeDeviceKind = "chime_v2"
+	ChimeV4    ChimeDeviceKind = "chime_v4"
 )
 
 // Valid indicates whether the value is a known member of the ChimeDeviceKind enum.
@@ -33,6 +34,8 @@ func (e ChimeDeviceKind) Valid() bool {
 		return true
 	case ChimeV2:
 		return true
+	case ChimeV4:
+		return true
 	default:
 		return false
 	}
@@ -40,15 +43,18 @@ func (e ChimeDeviceKind) Valid() bool {
 
 // Defines values for DeviceFamilyCode.
 const (
-	Chimes      DeviceFamilyCode = "chimes"
-	Doorbots    DeviceFamilyCode = "doorbots"
-	Other       DeviceFamilyCode = "other"
-	StickupCams DeviceFamilyCode = "stickup_cams"
+	AuthorizedDoorbots DeviceFamilyCode = "authorized_doorbots"
+	Chimes             DeviceFamilyCode = "chimes"
+	Doorbots           DeviceFamilyCode = "doorbots"
+	Other              DeviceFamilyCode = "other"
+	StickupCams        DeviceFamilyCode = "stickup_cams"
 )
 
 // Valid indicates whether the value is a known member of the DeviceFamilyCode enum.
 func (e DeviceFamilyCode) Valid() bool {
 	switch e {
+	case AuthorizedDoorbots:
+		return true
 	case Chimes:
 		return true
 	case Doorbots:
@@ -66,6 +72,11 @@ func (e DeviceFamilyCode) Valid() bool {
 const (
 	CocoaDoorbell         DoorbellDeviceKind = "cocoa_doorbell"
 	CocoaDoorbellV2       DoorbellDeviceKind = "cocoa_doorbell_v2"
+	CocoaDoorbellV3       DoorbellDeviceKind = "cocoa_doorbell_v3"
+	CocoaDoorbellV4       DoorbellDeviceKind = "cocoa_doorbell_v4"
+	CocoaDoorbellV4w      DoorbellDeviceKind = "cocoa_doorbell_v4w"
+	CocoaDoorbellV5       DoorbellDeviceKind = "cocoa_doorbell_v5"
+	CocoaDoorbellV6       DoorbellDeviceKind = "cocoa_doorbell_v6"
 	DfDoorbellClownfish   DoorbellDeviceKind = "df_doorbell_clownfish"
 	Doorbell              DoorbellDeviceKind = "doorbell"
 	DoorbellGrahamCracker DoorbellDeviceKind = "doorbell_graham_cracker"
@@ -73,6 +84,8 @@ const (
 	DoorbellPortal        DoorbellDeviceKind = "doorbell_portal"
 	DoorbellScallop       DoorbellDeviceKind = "doorbell_scallop"
 	DoorbellScallopLite   DoorbellDeviceKind = "doorbell_scallop_lite"
+	DoorbellSunray        DoorbellDeviceKind = "doorbell_sunray"
+	DoorbellTahoe         DoorbellDeviceKind = "doorbell_tahoe"
 	DoorbellV3            DoorbellDeviceKind = "doorbell_v3"
 	DoorbellV4            DoorbellDeviceKind = "doorbell_v4"
 	DoorbellV5            DoorbellDeviceKind = "doorbell_v5"
@@ -82,6 +95,7 @@ const (
 	LpdV2                 DoorbellDeviceKind = "lpd_v2"
 	LpdV3                 DoorbellDeviceKind = "lpd_v3"
 	LpdV4                 DoorbellDeviceKind = "lpd_v4"
+	NewportPortal         DoorbellDeviceKind = "newport_portal"
 )
 
 // Valid indicates whether the value is a known member of the DoorbellDeviceKind enum.
@@ -90,6 +104,16 @@ func (e DoorbellDeviceKind) Valid() bool {
 	case CocoaDoorbell:
 		return true
 	case CocoaDoorbellV2:
+		return true
+	case CocoaDoorbellV3:
+		return true
+	case CocoaDoorbellV4:
+		return true
+	case CocoaDoorbellV4w:
+		return true
+	case CocoaDoorbellV5:
+		return true
+	case CocoaDoorbellV6:
 		return true
 	case DfDoorbellClownfish:
 		return true
@@ -104,6 +128,10 @@ func (e DoorbellDeviceKind) Valid() bool {
 	case DoorbellScallop:
 		return true
 	case DoorbellScallopLite:
+		return true
+	case DoorbellSunray:
+		return true
+	case DoorbellTahoe:
 		return true
 	case DoorbellV3:
 		return true
@@ -122,6 +150,8 @@ func (e DoorbellDeviceKind) Valid() bool {
 	case LpdV3:
 		return true
 	case LpdV4:
+		return true
+	case NewportPortal:
 		return true
 	default:
 		return false
@@ -149,7 +179,7 @@ func (e OtherDeviceKind) Valid() bool {
 	}
 }
 
-// ChimeDeviceKind Known chime kinds from historical and baseline inventories.
+// ChimeDeviceKind Known chime kinds from inventories and from reference clients.
 type ChimeDeviceKind string
 
 // Device Historical inventory/detail shape with additional baseline fixture fields; unknown hardware fields remain open.
@@ -766,7 +796,7 @@ type DeviceOwner_Id struct {
 	union json.RawMessage
 }
 
-// DoorbellDeviceKind Known doorbell kinds from historical and baseline inventories; unknown kinds remain valid on Device.kind.
+// DoorbellDeviceKind Known doorbell kinds from inventories and from reference clients; unknown kinds remain valid on Device.kind.
 type DoorbellDeviceKind string
 
 // FeatureAvailability defines model for FeatureAvailability.
