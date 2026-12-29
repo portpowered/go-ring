@@ -245,17 +245,17 @@ components:
     DeviceFamilyCode:
       description: Observed legacy family labels. The device family field itself remains open to future values.
       type: string
-      enum: [doorbots, chimes, stickup_cams, other]
+      enum: [doorbots, authorized_doorbots, chimes, stickup_cams, other]
 
     DoorbellDeviceKind:
-      description: Known doorbell kinds from historical and baseline inventories; unknown kinds remain valid on Device.kind.
+      description: Known doorbell kinds from inventories and from the models that python-ring-doorbell lists; unknown kinds remain valid on Device.kind.
       type: string
-      enum: [doorbot, doorbell, doorbell_v3, doorbell_v4, doorbell_v5, doorbell_scallop_lite, doorbell_oyster, doorbell_scallop, lpd_v1, lpd_v2, lpd_v3, lpd_v4, jbox_v1, doorbell_graham_cracker, df_doorbell_clownfish, doorbell_portal, cocoa_doorbell, cocoa_doorbell_v2]
+      enum: [doorbot, doorbell, doorbell_v3, doorbell_v4, doorbell_v5, doorbell_scallop_lite, doorbell_oyster, doorbell_scallop, lpd_v1, lpd_v2, lpd_v3, lpd_v4, jbox_v1, doorbell_graham_cracker, df_doorbell_clownfish, doorbell_portal, cocoa_doorbell, cocoa_doorbell_v2, cocoa_doorbell_v3, cocoa_doorbell_v4, cocoa_doorbell_v4w, cocoa_doorbell_v5, cocoa_doorbell_v6, doorbell_sunray, doorbell_tahoe, newport_portal]
 
     ChimeDeviceKind:
-      description: Known chime kinds from historical and baseline inventories.
+      description: Known chime kinds from inventories and from the models that python-ring-doorbell lists.
       type: string
-      enum: [chime, chime_v2, chime_pro, chime_pro_v2]
+      enum: [chime, chime_v2, chime_v4, chime_pro, chime_pro_v2]
 
     OtherDeviceKind:
       description: Known devices with no doorbell, chime, or camera projection.

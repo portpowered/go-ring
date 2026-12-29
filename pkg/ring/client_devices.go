@@ -2,6 +2,7 @@ package ring
 
 import (
 	"context"
+	"slices"
 	"strconv"
 
 	"github.com/portpowered/go-ring/internal/generatedhttp"
@@ -101,11 +102,13 @@ func wireString(value *string) string {
 }
 
 func convertDevice(raw generatedhttp.Device) ringapimodels.Device {
+	class := deviceType(raw)
+
 	device := ringapimodels.Device{
 		ID:                     strconv.FormatInt(raw.Id, 10),
 		Name:                   getDeviceName(raw),
 		Kind:                   raw.Kind,
-		Type:                   deviceType(raw),
+		Type:                   class,
 		Family:                 wireString(raw.Family),
 		Address:                wireString(raw.Address),
 		Timezone:               getDeviceTimezone(raw),
@@ -114,9 +117,10 @@ func convertDevice(raw generatedhttp.Device) ringapimodels.Device {
 		Volume:                 raw.Volume,
 		LightBrightness:        raw.LightBrightness,
 		MotionDetectionEnabled: motionDetectionEnabled(raw),
-		Capabilities:           deviceCapabilities(raw),
+		Capabilities:           deviceCapabilities(raw, class),
 		Health:                 nil,
 	}
+
 	if raw.Health != nil {
 		device.Health = convertInventoryHealth(raw.Health)
 	}
@@ -128,7 +132,7 @@ func convertDevice(raw generatedhttp.Device) ringapimodels.Device {
 // supported operations independently and cannot establish a hardware class.
 func deviceType(raw generatedhttp.Device) ringapimodels.DeviceType {
 	switch wireString(raw.Family) {
-	case string(generatedhttp.Doorbots):
+	case string(generatedhttp.Doorbots), string(generatedhttp.AuthorizedDoorbots):
 		return ringapimodels.DeviceTypeDoorbell
 	case string(generatedhttp.Chimes):
 		return ringapimodels.DeviceTypeChime
@@ -152,8 +156,22 @@ func deviceType(raw generatedhttp.Device) ringapimodels.DeviceType {
 	}
 }
 
-func deviceCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapability {
+// deviceCapabilities adds what this device's inventory entry reports to what its model has. The
+// inventory is the only source for pan and tilt, and for models that are not in the catalog.
+func deviceCapabilities(raw generatedhttp.Device, class ringapimodels.DeviceType) []ringapimodels.DeviceCapability {
 	capabilities := make([]ringapimodels.DeviceCapability, 0)
+
+	for _, capability := range slices.Concat(modelCapabilities(raw, class), reportedCapabilities(raw)) {
+		if !slices.Contains(capabilities, capability) {
+			capabilities = append(capabilities, capability)
+		}
+	}
+
+	return capabilities
+}
+
+func reportedCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapability {
+	var capabilities []ringapimodels.DeviceCapability
 	if raw.HasLight != nil && *raw.HasLight {
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilityLight)
 	}
@@ -168,6 +186,10 @@ func deviceCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapabili
 
 	if raw.Health.SirenOn != nil {
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilitySiren)
+	}
+
+	if level := raw.Health.BatteryLevel; level != nil && *level >= 0 && *level <= 100 {
+		capabilities = append(capabilities, ringapimodels.DeviceCapabilityBattery)
 	}
 
 	if raw.Health.VodEnabled != nil && *raw.Health.VodEnabled {

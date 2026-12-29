@@ -15,13 +15,22 @@ import (
 
 // Defines values for CameraDeviceKind.
 const (
+	ChromisStickup      CameraDeviceKind = "chromis_stickup"
 	CocoaCamera         CameraDeviceKind = "cocoa_camera"
+	CocoaCameraV2       CameraDeviceKind = "cocoa_camera_v2"
+	CocoaCameraV3       CameraDeviceKind = "cocoa_camera_v3"
 	CocoaFloodlight     CameraDeviceKind = "cocoa_floodlight"
+	CocoaFloodlightV2   CameraDeviceKind = "cocoa_floodlight_v2"
 	CocoaSpotlight      CameraDeviceKind = "cocoa_spotlight"
+	CocoaSpotlightV2    CameraDeviceKind = "cocoa_spotlight_v2"
 	FloodlightPro       CameraDeviceKind = "floodlight_pro"
 	FloodlightV2        CameraDeviceKind = "floodlight_v2"
+	HexaCamera2V1       CameraDeviceKind = "hexa_camera_2_v1"
+	HexaCamera6V1       CameraDeviceKind = "hexa_camera_6_v1"
 	HpCamV1             CameraDeviceKind = "hp_cam_v1"
 	HpCamV2             CameraDeviceKind = "hp_cam_v2"
+	JewelfishCamera     CameraDeviceKind = "jewelfish_camera"
+	OspreyFloodlight    CameraDeviceKind = "osprey_floodlight"
 	SpotlightwV2        CameraDeviceKind = "spotlightw_v2"
 	StickupCam          CameraDeviceKind = "stickup_cam"
 	StickupCamElite     CameraDeviceKind = "stickup_cam_elite"
@@ -30,6 +39,7 @@ const (
 	StickupCamMini      CameraDeviceKind = "stickup_cam_mini"
 	StickupCamMiniPtzV1 CameraDeviceKind = "stickup_cam_mini_ptz_v1"
 	StickupCamMiniV2    CameraDeviceKind = "stickup_cam_mini_v2"
+	StickupCamMiniV3    CameraDeviceKind = "stickup_cam_mini_v3"
 	StickupCamV3        CameraDeviceKind = "stickup_cam_v3"
 	StickupCamV4        CameraDeviceKind = "stickup_cam_v4"
 	StickupCamWired     CameraDeviceKind = "stickup_cam_wired"
@@ -38,19 +48,37 @@ const (
 // Valid indicates whether the value is a known member of the CameraDeviceKind enum.
 func (e CameraDeviceKind) Valid() bool {
 	switch e {
+	case ChromisStickup:
+		return true
 	case CocoaCamera:
+		return true
+	case CocoaCameraV2:
+		return true
+	case CocoaCameraV3:
 		return true
 	case CocoaFloodlight:
 		return true
+	case CocoaFloodlightV2:
+		return true
 	case CocoaSpotlight:
+		return true
+	case CocoaSpotlightV2:
 		return true
 	case FloodlightPro:
 		return true
 	case FloodlightV2:
 		return true
+	case HexaCamera2V1:
+		return true
+	case HexaCamera6V1:
+		return true
 	case HpCamV1:
 		return true
 	case HpCamV2:
+		return true
+	case JewelfishCamera:
+		return true
+	case OspreyFloodlight:
 		return true
 	case SpotlightwV2:
 		return true
@@ -68,6 +96,8 @@ func (e CameraDeviceKind) Valid() bool {
 		return true
 	case StickupCamMiniV2:
 		return true
+	case StickupCamMiniV3:
+		return true
 	case StickupCamV3:
 		return true
 	case StickupCamV4:
@@ -79,7 +109,7 @@ func (e CameraDeviceKind) Valid() bool {
 	}
 }
 
-// CameraDeviceKind Known camera kinds from historical and baseline inventories.
+// CameraDeviceKind Known camera kinds from inventories and from the models that python-ring-doorbell lists; unknown kinds remain valid on Device.kind.
 type CameraDeviceKind string
 
 // DeviceLegacySettings defines model for DeviceLegacySettings.

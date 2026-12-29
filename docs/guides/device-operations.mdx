@@ -18,9 +18,9 @@ for _, device := range devices.Devices {
 }
 ```
 
-The returned device model includes capabilities when the inventory response
-explicitly reports them. An absent capability means support is unknown; the
-device or service remains the final authority for a command.
+The returned device model lists the capabilities that the device's model has
+and those that its inventory entry reports. An absent capability means support
+is unknown; the device or service remains the final authority for a command.
 
 `Device.Type` is the normalized hardware class: `CAMERA`, `DOORBELL`, `CHIME`,
 or `OTHER`. It uses a recognized explicit family, otherwise a known hardware
@@ -29,13 +29,40 @@ kind from the schema catalog when family is absent or `other`. In particular,
 families and unknown kinds remain `OTHER`; live-view support does not establish
 hardware type. `Kind` and `Family` retain their original server values.
 
-`Device.Supports` checks only affirmative inventory evidence. A reported
-light, motion setting, siren state, or video-on-demand flag may confirm its
-respective capability even when the current state is off. Reported PTZ RPC
-commands confirm only their specific pan or tilt, step or continuous control.
-Unfamiliar device kinds remain in the list; the client does not classify them
-away. Snapshot, reboot, intercom, and recording support can still be queried
-by ID when the inventory gives no capability evidence.
+### Capabilities
+
+Capabilities by model follow
+[python-ring-doorbell](https://github.com/python-ring-doorbell/python-ring-doorbell/tree/33bbd53a10238b34b4446d73017b9fbf1283ea2e),
+and a replay test compares all of its models with this client.
+
+| Capability | Devices |
+| --- | --- |
+| `live_view`, `motion_detection` | Every known camera and doorbell. The video intercom has `live_view` too. |
+| `light` | Floodlight and spotlight cameras |
+| `siren` | Every known camera except the first two Stick Up Cam models |
+| `battery` | Battery cameras and doorbells |
+| `ding` | Every known doorbell and intercom |
+| `history` | Every camera, doorbell, and intercom |
+| `volume` | Every doorbell and chime |
+| `knock` | Peephole Cam |
+| `pre_roll` | Doorbell 3 Plus, Battery Doorbell Pro, Battery Doorbell 2K Plus, Wired Doorbell Plus (2nd Gen), and Wired Doorbell 4K Pro |
+| `open` | Intercoms |
+
+This client goes further than python-ring-doorbell in these cases:
+
+- **Pan and tilt.** `ptz_pan_step`, `ptz_tilt_step`, `ptz_pan_continuous`, and
+  `ptz_tilt_continuous` come from the commands that the device reports.
+  python-ring-doorbell has no pan and tilt.
+- **Reported features.** An inventory entry can add `light`, `siren`,
+  `motion_detection`, `live_view`, and `battery` to any device, including a
+  model that is not in the catalog. A feature counts when the entry reports it
+  as off.
+- **The v3 inventory.** Its entries have no family, so the client finds the
+  class from the hardware kind.
+
+A capability says what the device can do. Whether motion detection is on is in
+`Device.MotionDetectionEnabled`. Snapshot, reboot, and recording have no
+capability; call them by device ID.
 
 For callers migrating from family-specific device slices, iterate
 `response.Devices`. `GetDevice` returns a pointer to that same device model;

@@ -23,7 +23,7 @@ func TestDeviceCapabilitiesUseProtocolTokens(t *testing.T) {
 
 	for _, declaration := range file.Decls {
 		function, ok := declaration.(*ast.FuncDecl)
-		if !ok || function.Name.Name != "deviceCapabilities" {
+		if !ok || function.Name.Name != "reportedCapabilities" {
 			continue
 		}
 

@@ -10,7 +10,7 @@ const (
 	DeviceFamilyOther      DeviceFamily = "other"
 )
 
-// Device capabilities are reported only when an inventory field confirms them.
+// Device capabilities are reported when the device's model has them or an inventory field confirms them.
 const (
 	DeviceCapabilityLight             DeviceCapability = "light"
 	DeviceCapabilityMotionDetection   DeviceCapability = "motion_detection"
@@ -20,6 +20,20 @@ const (
 	DeviceCapabilityPtzTiltStep       DeviceCapability = "ptz_tilt_step"
 	DeviceCapabilityPtzPanContinuous  DeviceCapability = "ptz_pan_continuous"
 	DeviceCapabilityPtzTiltContinuous DeviceCapability = "ptz_tilt_continuous"
+	// DeviceCapabilityHistory means Ring keeps a list of the device's events.
+	DeviceCapabilityHistory DeviceCapability = "history"
+	// DeviceCapabilityVolume means the device has a volume setting.
+	DeviceCapabilityVolume DeviceCapability = "volume"
+	// DeviceCapabilityBattery means the device can run on a battery.
+	DeviceCapabilityBattery DeviceCapability = "battery"
+	// DeviceCapabilityOpen means the device can unlock a door.
+	DeviceCapabilityOpen DeviceCapability = "open"
+	// DeviceCapabilityKnock means the device notices a knock on the door.
+	DeviceCapabilityKnock DeviceCapability = "knock"
+	// DeviceCapabilityPreRoll means recordings start a few seconds before the event.
+	DeviceCapabilityPreRoll DeviceCapability = "pre_roll"
+	// DeviceCapabilityDing means someone can ring the device.
+	DeviceCapabilityDing DeviceCapability = "ding"
 )
 
 const (
