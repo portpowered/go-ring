@@ -103,6 +103,9 @@ func TestRecordedDeviceListAndGetDevice(t *testing.T) {
 		require.Equal(t, timezone, cams[0].Timezone)
 		require.True(t, cams[0].Supports(ringapimodels.DeviceCapabilityPtzPanStep))
 		require.True(t, cams[0].Supports(ringapimodels.DeviceCapabilityLiveView))
+		require.True(t, cams[0].Supports(ringapimodels.DeviceCapabilityMotionDetection))
+		require.NotNil(t, cams[0].MotionDetectionEnabled)
+		require.False(t, *cams[0].MotionDetectionEnabled, "the captured camera has it switched off")
 		require.NoError(t, transport.AssertConsumed())
 	}
 }

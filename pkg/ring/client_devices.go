@@ -82,6 +82,16 @@ func getDeviceTimezone(raw generatedhttp.Device) string {
 	return wireString(raw.TimeZone)
 }
 
+// motionDetectionEnabled returns the motion detection switch. The v3 inventory reports it inside
+// the device's settings, and older responses report it on the device itself.
+func motionDetectionEnabled(raw generatedhttp.Device) *bool {
+	if raw.MotionDetectionEnabled != nil || raw.Settings == nil {
+		return raw.MotionDetectionEnabled
+	}
+
+	return raw.Settings.MotionDetectionEnabled
+}
+
 func wireString(value *string) string {
 	if value != nil {
 		return *value
@@ -103,7 +113,7 @@ func convertDevice(raw generatedhttp.Device) ringapimodels.Device {
 		WifiSignalStrength:     raw.WifiSignalStrength,
 		Volume:                 raw.Volume,
 		LightBrightness:        raw.LightBrightness,
-		MotionDetectionEnabled: raw.MotionDetectionEnabled,
+		MotionDetectionEnabled: motionDetectionEnabled(raw),
 		Capabilities:           deviceCapabilities(raw),
 		Health:                 nil,
 	}
@@ -148,7 +158,7 @@ func deviceCapabilities(raw generatedhttp.Device) []ringapimodels.DeviceCapabili
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilityLight)
 	}
 
-	if raw.MotionDetectionEnabled != nil {
+	if motionDetectionEnabled(raw) != nil {
 		capabilities = append(capabilities, ringapimodels.DeviceCapabilityMotionDetection)
 	}
 
