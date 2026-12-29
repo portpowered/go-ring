@@ -51,6 +51,9 @@ func TestGeneratedFCMPushKeyConstantsComeFromExternalSchema(t *testing.T) {
 		"FCMPushCategoryKey":       {component: "RingPushNotificationConfig", property: "category"},
 		"FCMPushPayloadDeviceKey":  {component: "RingPushNotificationPayload", property: "device"},
 		"FCMPushPayloadGCMDataKey": {component: "RingPushNotificationPayload", property: "gcmData"},
+		"FCMPushPayloadEventKey":   {component: "RingPushNotificationPayload", property: "event"},
+		"FCMPushEventDingKey":      {component: "RingPushNotificationEvent", property: "ding"},
+		"FCMPushEventDetailKey":    {component: "RingPushNotificationEvent", property: "eventito"},
 		"FCMPushDeviceIDKey":       {component: "RingPushNotificationDevice", property: "id"},
 		"FCMPushGCMActionKey":      {component: "RingPushNotificationGCMData", property: "action"},
 	}

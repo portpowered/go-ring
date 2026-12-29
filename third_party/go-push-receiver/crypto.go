@@ -11,6 +11,7 @@ import (
 	"crypto/ecdh"
 	"crypto/rand"
 	"encoding/base64"
+	"strings"
 
 	ece "github.com/crow-misia/http-ece"
 	"github.com/portpowered/go-ring/internal/protocol"
@@ -69,7 +70,7 @@ func decryptDataLegacy(data *pb.DataMessageStanza, creds *FCMCredentials) ([]byt
 		return nil, wrapError(err, "dh is not provided")
 	}
 
-	cryptoKey, err := base64.URLEncoding.DecodeString(cryptoKeyData.GetValue()[len(protocol.MCSAppDataCryptoKeyDHPrefix):])
+	cryptoKey, err := decodeHeaderParameter(cryptoKeyData.GetValue(), protocol.MCSAppDataCryptoKeyDHPrefix)
 	if err != nil {
 		return nil, wrapError(err, "decode decrypt data")
 	}
@@ -79,7 +80,7 @@ func decryptDataLegacy(data *pb.DataMessageStanza, creds *FCMCredentials) ([]byt
 		return nil, wrapError(err, "salt is not provided")
 	}
 
-	salt, err := base64.URLEncoding.DecodeString(saltData.GetValue()[len(protocol.MCSAppDataEncryptionSaltPrefix):])
+	salt, err := decodeHeaderParameter(saltData.GetValue(), protocol.MCSAppDataEncryptionSaltPrefix)
 	if err != nil {
 		return nil, wrapError(err, "decode salt")
 	}
@@ -91,6 +92,34 @@ func decryptDataLegacy(data *pb.DataMessageStanza, creds *FCMCredentials) ([]byt
 		ece.WithDh(cryptoKey),
 		ece.WithSalt(salt),
 	)
+}
+
+// decodeHeaderParameter returns the decoded value of one parameter in a
+// Crypto-Key or Encryption header. Senders may add parameters, such as
+// p256ecdsa, in any order, separated by ";" within a key and "," between keys.
+// The prefix is the parameter name and its equals sign.
+func decodeHeaderParameter(header, prefix string) ([]byte, error) {
+	parameters := strings.FieldsFunc(header, func(separator rune) bool {
+		return separator == ';' || separator == ','
+	})
+
+	for _, parameter := range parameters {
+		parameter = strings.TrimSpace(parameter)
+		if len(parameter) < len(prefix) || !strings.EqualFold(parameter[:len(prefix)], prefix) {
+			continue
+		}
+
+		value := strings.TrimRight(strings.Trim(parameter[len(prefix):], `"`), "=")
+
+		decoded, err := base64.RawURLEncoding.DecodeString(value)
+		if err != nil {
+			return nil, wrapError(err, "decode header parameter "+prefix)
+		}
+
+		return decoded, nil
+	}
+
+	return nil, ErrNotFoundInAppData
 }
 
 func decryptDataV1(data *pb.DataMessageStanza, creds *FCMCredentials) ([]byte, error) {

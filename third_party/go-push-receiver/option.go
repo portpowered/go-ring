@@ -43,6 +43,14 @@ func WithCreds(creds *FCMCredentials) ClientOption {
 	}
 }
 
+// WithSavedCredentialsOnly makes Subscribe stop with a CredentialsRejectedEvent
+// when Google rejects the credentials, instead of registering a new receiver.
+func WithSavedCredentialsOnly() ClientOption {
+	return func(client *Client) {
+		client.savedCredentialsOnly = true
+	}
+}
+
 // WithReceivedPersistentID sets the list of received persistent IDs.
 func WithReceivedPersistentID(ids []string) ClientOption {
 	return func(client *Client) {

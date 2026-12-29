@@ -55,6 +55,9 @@ const (
 	FCMPushCategoryKey              = "category"
 	FCMPushPayloadDeviceKey         = "device"
 	FCMPushPayloadGCMDataKey        = "gcmData"
+	FCMPushPayloadEventKey          = "event"
+	FCMPushEventDingKey             = "ding"
+	FCMPushEventDetailKey           = "eventito"
 	FCMPushDeviceIDKey              = "id"
 	FCMPushGCMActionKey             = "action"
 )

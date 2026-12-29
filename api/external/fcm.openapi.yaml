@@ -394,8 +394,37 @@ components:
       properties:
         device:
           $ref: '#/components/schemas/RingPushNotificationDevice'
+        event:
+          $ref: '#/components/schemas/RingPushNotificationEvent'
         gcmData:
           $ref: '#/components/schemas/RingPushNotificationGCMData'
+    RingPushNotificationEvent:
+      type: object
+      description: Optional event detail in a ding or motion notification.
+      additionalProperties: true
+      properties:
+        ding:
+          $ref: '#/components/schemas/RingPushNotificationDing'
+        eventito:
+          $ref: '#/components/schemas/RingPushNotificationEventito'
+    RingPushNotificationDing:
+      type: object
+      additionalProperties: true
+      properties:
+        id:
+          type: string
+          description: Ring's identifier for the event, stable when the notification is delivered again.
+        created_at:
+          type: string
+          description: RFC 3339 time of the event.
+    RingPushNotificationEventito:
+      type: object
+      additionalProperties: true
+      properties:
+        timestamp:
+          type: integer
+          format: int64
+          description: Time of the event in Unix milliseconds.
     RingPushNotificationDevice:
       type: object
       additionalProperties: true

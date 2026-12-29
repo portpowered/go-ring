@@ -291,7 +291,7 @@ func waitForFCMCredentials(
 				cancel()
 
 				return credentials
-			case push.KindRetry, push.KindClosed:
+			case push.KindRetry, push.KindClosed, push.KindRejected:
 				t.Fatalf("FCM setup failed before receiving credentials: %v", event.Err)
 			case push.KindConnected, push.KindMessage:
 			}

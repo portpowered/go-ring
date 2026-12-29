@@ -1,0 +1,6 @@
+{
+  "data": {
+    "android_config": "{\"category\":\"com.ring.pn.live-event.motion\",\"body\":\"Synthetic motion\"}",
+    "data": "{\"device\":{\"id\":1002},\"event\":{\"ding\":{\"id\":\"9000000000000000002\",\"subtype\":\"human\",\"detection_type\":\"human\"},\"eventito\":{\"type\":\"human\",\"timestamp\":1767323045251}}}"
+  }
+}

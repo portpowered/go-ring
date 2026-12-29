@@ -362,6 +362,16 @@ type RingPushNotificationDevice struct {
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
+// RingPushNotificationDing defines model for RingPushNotificationDing.
+type RingPushNotificationDing struct {
+	// CreatedAt RFC 3339 time of the event.
+	CreatedAt *string `json:"created_at,omitempty"`
+
+	// Id Ring's identifier for the event, stable when the notification is delivered again.
+	Id                   *string                `json:"id,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+
 // RingPushNotificationEnvelope Synthetic decoded notification envelope used by the public push adapter. The captured encrypted MCS replay carries android_config and data as JSON-encoded strings; the adapter also accepts already-decoded objects.
 type RingPushNotificationEnvelope struct {
 	AndroidConfig *RingPushNotificationEnvelope_AndroidConfig `json:"android_config,omitempty"`
@@ -388,6 +398,20 @@ type RingPushNotificationEnvelope_Data struct {
 	union json.RawMessage
 }
 
+// RingPushNotificationEvent Optional event detail in a ding or motion notification.
+type RingPushNotificationEvent struct {
+	Ding                 *RingPushNotificationDing     `json:"ding,omitempty"`
+	Eventito             *RingPushNotificationEventito `json:"eventito,omitempty"`
+	AdditionalProperties map[string]interface{}        `json:"-"`
+}
+
+// RingPushNotificationEventito defines model for RingPushNotificationEventito.
+type RingPushNotificationEventito struct {
+	// Timestamp Time of the event in Unix milliseconds.
+	Timestamp            *int64                 `json:"timestamp,omitempty"`
+	AdditionalProperties map[string]interface{} `json:"-"`
+}
+
 // RingPushNotificationGCMData defines model for RingPushNotificationGCMData.
 type RingPushNotificationGCMData struct {
 	// Action Open Ring action name, including intercom_unlock.
@@ -397,7 +421,10 @@ type RingPushNotificationGCMData struct {
 
 // RingPushNotificationPayload Optional Ring data object carried as a JSON string in an MCS notification.
 type RingPushNotificationPayload struct {
-	Device               *RingPushNotificationDevice  `json:"device,omitempty"`
+	Device *RingPushNotificationDevice `json:"device,omitempty"`
+
+	// Event Optional event detail in a ding or motion notification.
+	Event                *RingPushNotificationEvent   `json:"event,omitempty"`
 	GcmData              *RingPushNotificationGCMData `json:"gcmData,omitempty"`
 	AdditionalProperties map[string]interface{}       `json:"-"`
 }
@@ -883,6 +910,89 @@ func (a RingPushNotificationDevice) MarshalJSON() ([]byte, error) {
 	return json.Marshal(object)
 }
 
+// Getter for additional properties for RingPushNotificationDing. Returns the specified
+// element and whether it was found
+func (a RingPushNotificationDing) Get(fieldName string) (value interface{}, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RingPushNotificationDing
+func (a *RingPushNotificationDing) Set(fieldName string, value interface{}) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]interface{})
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RingPushNotificationDing to handle AdditionalProperties
+func (a *RingPushNotificationDing) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["created_at"]; found {
+		err = json.Unmarshal(raw, &a.CreatedAt)
+		if err != nil {
+			return fmt.Errorf("error reading 'created_at': %w", err)
+		}
+		delete(object, "created_at")
+	}
+
+	if raw, found := object["id"]; found {
+		err = json.Unmarshal(raw, &a.Id)
+		if err != nil {
+			return fmt.Errorf("error reading 'id': %w", err)
+		}
+		delete(object, "id")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]interface{})
+		for fieldName, fieldBuf := range object {
+			var fieldVal interface{}
+			err := json.Unmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RingPushNotificationDing to handle AdditionalProperties
+func (a RingPushNotificationDing) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.CreatedAt != nil {
+		object["created_at"], err = json.Marshal(a.CreatedAt)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'created_at': %w", err)
+		}
+	}
+
+	if a.Id != nil {
+		object["id"], err = json.Marshal(a.Id)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'id': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
+
 // Getter for additional properties for RingPushNotificationEnvelope. Returns the specified
 // element and whether it was found
 func (a RingPushNotificationEnvelope) Get(fieldName string) (value interface{}, found bool) {
@@ -969,6 +1079,157 @@ func (a RingPushNotificationEnvelope) MarshalJSON() ([]byte, error) {
 		object["doorbot_id"], err = json.Marshal(a.DoorbotId)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'doorbot_id': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
+
+// Getter for additional properties for RingPushNotificationEvent. Returns the specified
+// element and whether it was found
+func (a RingPushNotificationEvent) Get(fieldName string) (value interface{}, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RingPushNotificationEvent
+func (a *RingPushNotificationEvent) Set(fieldName string, value interface{}) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]interface{})
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RingPushNotificationEvent to handle AdditionalProperties
+func (a *RingPushNotificationEvent) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["ding"]; found {
+		err = json.Unmarshal(raw, &a.Ding)
+		if err != nil {
+			return fmt.Errorf("error reading 'ding': %w", err)
+		}
+		delete(object, "ding")
+	}
+
+	if raw, found := object["eventito"]; found {
+		err = json.Unmarshal(raw, &a.Eventito)
+		if err != nil {
+			return fmt.Errorf("error reading 'eventito': %w", err)
+		}
+		delete(object, "eventito")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]interface{})
+		for fieldName, fieldBuf := range object {
+			var fieldVal interface{}
+			err := json.Unmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RingPushNotificationEvent to handle AdditionalProperties
+func (a RingPushNotificationEvent) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Ding != nil {
+		object["ding"], err = json.Marshal(a.Ding)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'ding': %w", err)
+		}
+	}
+
+	if a.Eventito != nil {
+		object["eventito"], err = json.Marshal(a.Eventito)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'eventito': %w", err)
+		}
+	}
+
+	for fieldName, field := range a.AdditionalProperties {
+		object[fieldName], err = json.Marshal(field)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling '%s': %w", fieldName, err)
+		}
+	}
+	return json.Marshal(object)
+}
+
+// Getter for additional properties for RingPushNotificationEventito. Returns the specified
+// element and whether it was found
+func (a RingPushNotificationEventito) Get(fieldName string) (value interface{}, found bool) {
+	if a.AdditionalProperties != nil {
+		value, found = a.AdditionalProperties[fieldName]
+	}
+	return
+}
+
+// Setter for additional properties for RingPushNotificationEventito
+func (a *RingPushNotificationEventito) Set(fieldName string, value interface{}) {
+	if a.AdditionalProperties == nil {
+		a.AdditionalProperties = make(map[string]interface{})
+	}
+	a.AdditionalProperties[fieldName] = value
+}
+
+// Override default JSON handling for RingPushNotificationEventito to handle AdditionalProperties
+func (a *RingPushNotificationEventito) UnmarshalJSON(b []byte) error {
+	object := make(map[string]json.RawMessage)
+	err := json.Unmarshal(b, &object)
+	if err != nil {
+		return err
+	}
+
+	if raw, found := object["timestamp"]; found {
+		err = json.Unmarshal(raw, &a.Timestamp)
+		if err != nil {
+			return fmt.Errorf("error reading 'timestamp': %w", err)
+		}
+		delete(object, "timestamp")
+	}
+
+	if len(object) != 0 {
+		a.AdditionalProperties = make(map[string]interface{})
+		for fieldName, fieldBuf := range object {
+			var fieldVal interface{}
+			err := json.Unmarshal(fieldBuf, &fieldVal)
+			if err != nil {
+				return fmt.Errorf("error unmarshaling field %s: %w", fieldName, err)
+			}
+			a.AdditionalProperties[fieldName] = fieldVal
+		}
+	}
+	return nil
+}
+
+// Override default JSON handling for RingPushNotificationEventito to handle AdditionalProperties
+func (a RingPushNotificationEventito) MarshalJSON() ([]byte, error) {
+	var err error
+	object := make(map[string]json.RawMessage)
+
+	if a.Timestamp != nil {
+		object["timestamp"], err = json.Marshal(a.Timestamp)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'timestamp': %w", err)
 		}
 	}
 
@@ -1082,6 +1343,14 @@ func (a *RingPushNotificationPayload) UnmarshalJSON(b []byte) error {
 		delete(object, "device")
 	}
 
+	if raw, found := object["event"]; found {
+		err = json.Unmarshal(raw, &a.Event)
+		if err != nil {
+			return fmt.Errorf("error reading 'event': %w", err)
+		}
+		delete(object, "event")
+	}
+
 	if raw, found := object["gcmData"]; found {
 		err = json.Unmarshal(raw, &a.GcmData)
 		if err != nil {
@@ -1113,6 +1382,13 @@ func (a RingPushNotificationPayload) MarshalJSON() ([]byte, error) {
 		object["device"], err = json.Marshal(a.Device)
 		if err != nil {
 			return nil, fmt.Errorf("error marshaling 'device': %w", err)
+		}
+	}
+
+	if a.Event != nil {
+		object["event"], err = json.Marshal(a.Event)
+		if err != nil {
+			return nil, fmt.Errorf("error marshaling 'event': %w", err)
 		}
 	}
 

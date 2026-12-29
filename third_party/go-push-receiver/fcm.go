@@ -63,6 +63,12 @@ func (c *Client) Subscribe(ctx context.Context) {
 		}
 
 		if err != nil {
+			if c.savedCredentialsOnly && credentialsRejected(err) {
+				c.Events <- &CredentialsRejectedEvent{err}
+
+				return
+			}
+
 			if errors.Is(err, ErrGcmAuthorization) {
 				c.Events <- &UnauthorizedError{err}
 
@@ -84,6 +90,33 @@ func (c *Client) Subscribe(ctx context.Context) {
 			}
 		}
 	}
+}
+
+func credentialsRejected(err error) bool {
+	return errors.Is(err, ErrGcmAuthorization) || errors.Is(err, ErrLoginRejected)
+}
+
+// Register returns credentials that Google accepts, without opening the message
+// connection. It checks saved credentials first and replaces them only when
+// Google rejects them.
+func (c *Client) Register(ctx context.Context) (*FCMCredentials, error) {
+	if c.creds != nil {
+		_, err := c.checkIn(ctx, &checkInOption{c.creds.AndroidID, c.creds.SecurityToken})
+		if err == nil {
+			return c.creds, nil
+		}
+
+		if !errors.Is(err, ErrGcmAuthorization) {
+			return nil, err
+		}
+	}
+
+	err := c.register(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return c.creds, nil
 }
 
 func (c *Client) register(ctx context.Context) error {
@@ -203,6 +236,10 @@ func (c *Client) performRead(ctx context.Context, mcs *mcs) error {
 func (c *Client) onDataMessage(tagData proto.Message) error {
 	switch data := tagData.(type) {
 	case *pb.LoginResponse:
+		if data.GetError() != nil {
+			return ErrLoginRejected
+		}
+
 		c.receivedPersistentID = nil
 		c.Events <- &ConnectedEvent{data.GetServerTimestamp()}
 	case *pb.DataMessageStanza:

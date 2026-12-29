@@ -41,6 +41,7 @@ type Client struct {
 	heartbeat            *Heartbeat
 	receivedPersistentID []string
 	retryDisabled        bool
+	savedCredentialsOnly bool
 	Events               chan Event
 }
 

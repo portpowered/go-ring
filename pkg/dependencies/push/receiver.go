@@ -13,6 +13,7 @@ import (
 
 const (
 	eventBufferSize = 16
+	optionCount     = 3
 	apiKey          = protocol.FCMAPIKey // #nosec G101 -- public FCM client key.
 	projectID       = protocol.FCMProjectID
 	appID           = protocol.FCMApplicationID
@@ -26,6 +27,8 @@ const (
 	KindMessage     Kind = "message"
 	KindRetry       Kind = "retry"
 	KindClosed      Kind = "closed"
+	// KindRejected ends a Listen stream whose credentials no longer work.
+	KindRejected Kind = "rejected"
 )
 
 type Event struct {
@@ -60,22 +63,18 @@ func StartWithTransports(
 	saved json.RawMessage,
 	transport http.RoundTripper,
 	dialContext DialContextFunc,
+	extra ...pushreceiver.ClientOption,
 ) (<-chan Event, error) {
-	options := make([]pushreceiver.ClientOption, 0, 2)
+	options := make([]pushreceiver.ClientOption, 0, len(extra)+optionCount)
+	options = append(options, extra...)
 
 	if len(saved) > 0 {
-		var credentials pushreceiver.FCMCredentials
-
-		err := json.Unmarshal(saved, &credentials)
+		credentials, err := decodeCredentials(saved)
 		if err != nil {
-			return nil, ringerrors.NewBadRequestError("decode saved FCM credentials", err)
+			return nil, err
 		}
 
-		if credentials.Token == "" {
-			return nil, ringerrors.NewBadRequestError("saved FCM credentials have no token", nil)
-		}
-
-		options = append(options, pushreceiver.WithCreds(&credentials))
+		options = append(options, pushreceiver.WithCreds(credentials))
 	}
 
 	diagnostics := newDiagnosticTransport(transport)
@@ -142,6 +141,74 @@ func StartWithTransports(
 	return out, nil
 }
 
+// Listen receives messages with saved credentials only. The stream ends with
+// KindRejected when Google no longer accepts them; it never registers a receiver.
+func Listen(
+	ctx context.Context,
+	saved json.RawMessage,
+	transport http.RoundTripper,
+	dialContext DialContextFunc,
+) (<-chan Event, error) {
+	if len(saved) == 0 {
+		return nil, ringerrors.NewBadRequestError("saved FCM credentials are required", nil)
+	}
+
+	return StartWithTransports(ctx, saved, transport, dialContext, pushreceiver.WithSavedCredentialsOnly())
+}
+
+// Register returns a receiver token and credentials that Google accepts without
+// opening the message connection. Saved credentials are kept unless Google
+// rejects them.
+func Register(
+	ctx context.Context,
+	saved json.RawMessage,
+	transport http.RoundTripper,
+) (string, json.RawMessage, error) {
+	diagnostics := newDiagnosticTransport(transport)
+	options := []pushreceiver.ClientOption{pushreceiver.WithHTTPClient(&http.Client{Transport: diagnostics})}
+
+	if len(saved) > 0 {
+		credentials, err := decodeCredentials(saved)
+		if err != nil {
+			return "", nil, err
+		}
+
+		options = append(options, pushreceiver.WithCreds(credentials))
+	}
+
+	credentials, err := pushreceiver.New(&pushreceiver.Config{
+		ApiKey:    apiKey,
+		ProjectID: projectID,
+		AppID:     appID,
+		VapidKey:  protocol.FCMDefaultVAPIDKey,
+	}, options...).Register(ctx)
+	if err != nil {
+		return "", nil, ringerrors.NewConnectionError("register FCM receiver", err)
+	}
+
+	data, err := json.Marshal(credentials)
+	if err != nil {
+		return "", nil, ringerrors.NewBadRequestError("encode FCM credentials", err)
+	}
+
+	return credentials.Token, data, nil
+}
+
+func decodeCredentials(saved json.RawMessage) (*pushreceiver.FCMCredentials, error) {
+	credentials := new(pushreceiver.FCMCredentials)
+
+	err := json.Unmarshal(saved, credentials)
+	if err != nil {
+		return nil, ringerrors.NewBadRequestError("decode saved FCM credentials", err)
+	}
+
+	if credentials.Token == "" {
+		return nil, ringerrors.NewBadRequestError("saved FCM credentials have no token", nil)
+	}
+
+	return credentials, nil
+}
+
 func send(ctx context.Context, out chan<- Event, event Event) bool {
 	select {
 	case out <- event:
@@ -191,6 +258,14 @@ func TranslateEvent(raw pushreceiver.Event) (Event, bool) {
 	case *pushreceiver.UnauthorizedError:
 		return Event{
 			Kind:        KindRetry,
+			Token:       "",
+			Credentials: nil,
+			Data:        nil,
+			Err:         value.ErrorObj,
+		}, true
+	case *pushreceiver.CredentialsRejectedEvent:
+		return Event{
+			Kind:        KindRejected,
 			Token:       "",
 			Credentials: nil,
 			Data:        nil,
