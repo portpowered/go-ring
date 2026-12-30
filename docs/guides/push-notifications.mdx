@@ -80,7 +80,9 @@ return saveFCMCredentials(receiver.Credentials)
 
 `RegisterPushReceiver` keeps saved credentials that pass Google's check-in, so
 you can call it again without adding a receiver. Malformed credentials are a
-bad-request error.
+bad-request error. Google sometimes refuses a new receiver and accepts it moments
+later, so the call repeats such a refusal for about 10 seconds. A lasting refusal
+is a connection error that contains Google's reason.
 
 The second process calls `ListenPush` with the credentials alone. It needs no
 Ring access token and never contacts Ring.

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/portpowered/go-ring/internal/protocol"
 	"github.com/portpowered/go-ring/internal/ringerrors"
 	"github.com/portpowered/go-ring/internal/testkit/replay"
 	"github.com/portpowered/go-ring/pkg/dependencies/push"
@@ -141,6 +142,16 @@ func fcmBodyMutations() []fcmReplayMutation {
 			fixture: "legacy-registration",
 			mutate: func(_ *testing.T, request *http.Request) {
 				request.Header.Set("Authorization", "AidLogin abc:67890")
+			},
+		},
+		{
+			name:    "legacy subtype is an Android app ID",
+			fixture: "legacy-registration",
+			mutate: func(t *testing.T, request *http.Request) {
+				t.Helper()
+
+				setFCMRequestBody(t, request, []byte("X-subtype=1%3A876313859327%3Aandroid%3Ae10ec6ddb3c81f39&app="+
+					protocol.FCMAndroidAppIdentifier+"&device=12345&sender="+protocol.FCMDefaultVAPIDKey))
 			},
 		},
 		{

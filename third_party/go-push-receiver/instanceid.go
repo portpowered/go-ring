@@ -10,12 +10,16 @@ package pushreceiver
 import (
 	"bytes"
 	"context"
+	"errors"
 	"io"
 	"math"
 	"net/http"
 	"net/url"
 	"strconv"
+	"strings"
+	"time"
 
+	"github.com/google/uuid"
 	"github.com/portpowered/go-ring/internal/generatedfcm"
 	"github.com/portpowered/go-ring/internal/protocol"
 	pb "github.com/portpowered/go-ring/third_party/go-push-receiver/pb/checkin"
@@ -27,7 +31,13 @@ type checkInOption struct {
 	securityToken uint64
 }
 
-const checkInVersion int32 = 3
+const (
+	checkInVersion int32 = 3
+
+	registerAttempts          = 5
+	defaultRegisterRetryDelay = 2 * time.Second
+	maxRegisterResponseBytes  = 16 << 10
+)
 
 type gcmRegisterResponse struct {
 	token         string
@@ -45,7 +55,7 @@ func (c *Client) registerGCM(ctx context.Context) (*gcmRegisterResponse, error) 
 		return nil, terminalError("check-in response did not contain device credentials")
 	}
 
-	return c.doRegister(ctx, checkInResp.GetAndroidId(), checkInResp.GetSecurityToken())
+	return c.registerDevice(ctx, checkInResp.GetAndroidId(), checkInResp.GetSecurityToken())
 }
 
 func (c *Client) checkIn(ctx context.Context, opt *checkInOption) (*pb.AndroidCheckinResponse, error) {
@@ -118,7 +128,31 @@ func (c *Client) checkIn(ctx context.Context, opt *checkInOption) (*pb.AndroidCh
 	return &responseProto, nil
 }
 
-func (c *Client) doRegister(ctx context.Context, androidID uint64, securityToken uint64) (*gcmRegisterResponse, error) {
+// registerDevice asks Google for a registration token. Google refuses a new device now and then and
+// accepts the same request moments later, so a refusal that can pass is repeated.
+func (c *Client) registerDevice(ctx context.Context, androidID, securityToken uint64) (*gcmRegisterResponse, error) {
+	subtype := protocol.FCMRegisterSubtypePrefix + uuid.NewString()
+
+	for attempt := 1; ; attempt++ {
+		token, err := c.doRegister(ctx, androidID, securityToken, subtype)
+		if err == nil {
+			return &gcmRegisterResponse{token: token, androidID: androidID, securityToken: securityToken}, nil
+		}
+
+		var refused *RegistrationError
+		if attempt == registerAttempts || !errors.As(err, &refused) || !refused.temporary() {
+			return nil, err
+		}
+
+		select {
+		case <-ctx.Done():
+			return nil, wrapError(errors.Join(ctx.Err(), err), "wait to repeat the GCM registration")
+		case <-time.After(c.registerRetryDelay):
+		}
+	}
+}
+
+func (c *Client) doRegister(ctx context.Context, androidID, securityToken uint64, subtype string) (string, error) {
 	authToken := "AidLogin " + strconv.FormatUint(androidID, 10) + ":" + strconv.FormatUint(securityToken, 10)
 
 	request, err := generatedfcm.NewRegisterFCMClientRequestWithFormdataBody(
@@ -130,36 +164,35 @@ func (c *Client) doRegister(ctx context.Context, androidID uint64, securityToken
 		},
 		generatedfcm.LegacyRegistrationRequest{
 			App:      generatedfcm.OrgChromiumLinux,
-			XSubtype: generatedfcm.LegacyRegistrationRequestXSubtype(c.appID),
+			XSubtype: subtype,
 			Device:   strconv.FormatUint(androidID, 10),
 			Sender:   generatedfcm.LegacyRegistrationRequestSender(c.vapidKey),
 		},
 	)
 	if err != nil {
-		return nil, wrapError(err, "create GCM register request")
+		return "", wrapError(err, "create GCM register request")
 	}
 
 	res, err := c.post(ctx, request)
 	if err != nil {
-		return nil, wrapError(err, "request GCM register")
+		return "", wrapError(err, "request GCM register")
 	}
 	defer closeResponse(res)
 
-	data, err := io.ReadAll(res.Body)
+	data, err := io.ReadAll(io.LimitReader(res.Body, maxRegisterResponseBytes))
 	if err != nil {
-		return nil, wrapError(err, "read GCM register response")
+		return "", wrapError(err, "read GCM register response")
 	}
 
-	subscription, err := url.ParseQuery(string(data))
+	answer, err := url.ParseQuery(strings.TrimSpace(string(data)))
 	if err != nil {
-		return nil, wrapError(err, "parse GCM register URL")
+		answer = url.Values{}
 	}
 
-	token := subscription.Get("token")
+	token := answer.Get("token")
+	if res.StatusCode < 200 || res.StatusCode > 299 || token == "" {
+		return "", &RegistrationError{StatusCode: res.StatusCode, Reason: answer.Get("Error")}
+	}
 
-	return &gcmRegisterResponse{
-		token:         token,
-		androidID:     androidID,
-		securityToken: securityToken,
-	}, nil
+	return token, nil
 }

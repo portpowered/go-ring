@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/google/uuid"
 	"github.com/portpowered/go-ring/internal/protocol"
 	"github.com/portpowered/go-ring/internal/ringerrors"
 	checkinpb "github.com/portpowered/go-ring/third_party/go-push-receiver/pb/checkin"
@@ -304,7 +305,7 @@ func validateRegisterRequest(body []byte) error {
 
 	if len(values) != 4 ||
 		!oneValueIs(values, protocol.FCMRegisterFormAppKey, protocol.FCMAndroidAppIdentifier) ||
-		!oneValueIs(values, protocol.FCMRegisterFormSubtypeKey, appID) ||
+		!validSubtype(values[protocol.FCMRegisterFormSubtypeKey]) ||
 		!oneValueIs(values, protocol.FCMRegisterFormDeviceKey, values.Get(protocol.FCMRegisterFormDeviceKey)) ||
 		!decimal(values.Get(protocol.FCMRegisterFormDeviceKey)) ||
 		!oneValueIs(values, protocol.FCMRegisterFormSenderKey, protocol.FCMDefaultVAPIDKey) {
@@ -357,6 +358,17 @@ func validateRegistrationsRequest(body []byte) error {
 	}
 
 	return nil
+}
+
+func validSubtype(values []string) bool {
+	if len(values) != 1 {
+		return false
+	}
+
+	id, found := strings.CutPrefix(values[0], protocol.FCMRegisterSubtypePrefix)
+	parsed, err := uuid.Parse(id)
+
+	return found && err == nil && parsed.String() == id
 }
 
 func oneValueIs(values url.Values, name, want string) bool {

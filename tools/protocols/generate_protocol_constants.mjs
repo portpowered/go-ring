@@ -284,6 +284,7 @@ function generateFCM() {
     ['FCMInstallationsSDKVersion', constProperty(installationRequest, 'sdkVersion', 'InstallationRequest.sdkVersion')],
     ['FCMDefaultVAPIDKey', constProperty(legacyRequest, 'sender', 'LegacyRegistrationRequest.sender')],
     ['FCMRegistrationEndpointPrefix', patternLiteralPrefix(propertySchema(registrationWeb, 'endpoint', 'FCMWebRegistration.endpoint').pattern)],
+    ['FCMRegisterSubtypePrefix', patternLiteralPrefix(propertySchema(legacyRequest, 'X-subtype', 'LegacyRegistrationRequest.X-subtype').pattern)],
     ['FCMAndroidAppIdentifier', constProperty(legacyRequest, 'app', 'LegacyRegistrationRequest.app')],
   );
 

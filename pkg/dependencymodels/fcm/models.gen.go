@@ -13,13 +13,13 @@ import (
 
 // Defines values for InstallationRequestAppId.
 const (
-	InstallationRequestAppIdN1876313859327AndroidE10ec6ddb3c81f39 InstallationRequestAppId = "1:876313859327:android:e10ec6ddb3c81f39"
+	N1876313859327AndroidE10ec6ddb3c81f39 InstallationRequestAppId = "1:876313859327:android:e10ec6ddb3c81f39"
 )
 
 // Valid indicates whether the value is a known member of the InstallationRequestAppId enum.
 func (e InstallationRequestAppId) Valid() bool {
 	switch e {
-	case InstallationRequestAppIdN1876313859327AndroidE10ec6ddb3c81f39:
+	case N1876313859327AndroidE10ec6ddb3c81f39:
 		return true
 	default:
 		return false
@@ -50,21 +50,6 @@ const (
 func (e InstallationRequestSdkVersion) Valid() bool {
 	switch e {
 	case W0617:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for LegacyRegistrationRequestXSubtype.
-const (
-	LegacyRegistrationRequestXSubtypeN1876313859327AndroidE10ec6ddb3c81f39 LegacyRegistrationRequestXSubtype = "1:876313859327:android:e10ec6ddb3c81f39"
-)
-
-// Valid indicates whether the value is a known member of the LegacyRegistrationRequestXSubtype enum.
-func (e LegacyRegistrationRequestXSubtype) Valid() bool {
-	switch e {
-	case LegacyRegistrationRequestXSubtypeN1876313859327AndroidE10ec6ddb3c81f39:
 		return true
 	default:
 		return false
@@ -331,14 +316,12 @@ type InstallationResponse struct {
 
 // LegacyRegistrationRequest Form fields are URL encoded as UTF-8.
 type LegacyRegistrationRequest struct {
-	XSubtype LegacyRegistrationRequestXSubtype `json:"X-subtype"`
-	App      LegacyRegistrationRequestApp      `json:"app"`
-	Device   string                            `json:"device"`
-	Sender   LegacyRegistrationRequestSender   `json:"sender"`
+	// XSubtype Names one browser push subscription. Google refuses other forms, such as an Android app ID.
+	XSubtype string                          `json:"X-subtype"`
+	App      LegacyRegistrationRequestApp    `json:"app"`
+	Device   string                          `json:"device"`
+	Sender   LegacyRegistrationRequestSender `json:"sender"`
 }
-
-// LegacyRegistrationRequestXSubtype defines model for LegacyRegistrationRequest.XSubtype.
-type LegacyRegistrationRequestXSubtype string
 
 // LegacyRegistrationRequestApp defines model for LegacyRegistrationRequest.App.
 type LegacyRegistrationRequestApp string

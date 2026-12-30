@@ -7,6 +7,33 @@
 
 package pushreceiver
 
+import (
+	"fmt"
+	"net/http"
+	"strings"
+)
+
+// RegistrationError is Google's refusal to give a new receiver a token.
+type RegistrationError struct {
+	StatusCode int
+	// Reason is Google's text, such as "PHONE_REGISTRATION_ERROR". It can be empty.
+	Reason string
+}
+
+func (e *RegistrationError) Error() string {
+	reason := e.Reason
+	if reason == "" {
+		reason = "no token and no reason"
+	}
+
+	return fmt.Sprintf("GCM refused the registration with HTTP %d: %s", e.StatusCode, reason)
+}
+
+func (e *RegistrationError) temporary() bool {
+	return e.StatusCode >= http.StatusInternalServerError || e.StatusCode == http.StatusTooManyRequests ||
+		strings.HasPrefix(e.Reason, "PHONE_REGISTRATION_ERROR") || strings.HasPrefix(e.Reason, "SERVICE_NOT_AVAILABLE")
+}
+
 type terminalError string
 
 func (e terminalError) Error() string {
