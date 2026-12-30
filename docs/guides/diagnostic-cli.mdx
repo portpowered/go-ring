@@ -32,7 +32,7 @@ requires a chime device. See [device operations](/docs/guides/device-operations)
 and the [device list contract](/docs/openapi/devices/listDevices).
 
 Login prompts for your username, password, and a verification code when
-required. For scripted login, provide `RING_PASSWORD` and, when prompted,
+required, and registers the new login's session with Ring. For scripted login, provide `RING_PASSWORD` and, when prompted,
 `RING_OTP_CODE`. The CLI does not print credentials during ordinary commands.
 `auth status` prints expiry information; `auth refresh` explicitly replaces
 saved tokens. `auth export` prints credential JSON, so protect its destination.
@@ -51,6 +51,39 @@ Use `--ding` to subscribe to ding events or `--motion=false` to disable motion
 subscriptions. Press Ctrl+C to stop early; the CLI closes the push session.
 Push credentials are saved beside the token file. An event appears only if it
 occurs during the watch window. See [push notifications](/docs/guides/push-notifications).
+
+### Find where an event gets lost
+
+`events trace` and `events decode` are newer than v0.7.0. Until the next CLI
+release, run them from a checkout of this repository, in `cmd/go-ring`, with
+`go run .` in place of `go-ring`.
+
+`go-ring events trace "$DEVICE_ID"` performs each step on its own and reports
+its result and duration: the receiver at Google, the Ring session, the push
+token at Ring, the device subscriptions, and the message connection. It then
+listens for 10 minutes. The first step that fails ends the command.
+
+```text
+21:14:03.512 Google receiver: new receiver (841ms)
+21:14:03.790 Ring session: accepted (278ms)
+21:14:04.011 Ring push token: accepted (221ms)
+21:14:04.198 Ring motion subscription: accepted (187ms)
+21:14:04.198 Ring ding subscription: skipped
+21:14:04.655 Google connection: connected
+21:15:20.102 Message: action=motion device=1000 id=77 time=2026-01-02T05:15:18Z delay=2.102s [complete]
+  fields: data.android_config.body data.android_config.category data.data.device.id
+```
+
+The brackets name anything the library could not read, such as `no time`, or a
+message for another device. The output lists the message's field names without
+their values, which can name a home.
+
+- `--duration 30m` listens longer. Add `--ding` for presses.
+- `--fresh` replaces the saved receiver.
+- `--session=false` leaves out the session registration, to compare both.
+- `--raw messages.jsonl` saves the full messages to a new private file.
+  `go-ring events decode messages.jsonl` reads that file again without a
+  network connection.
 
 ## Advanced video diagnostics
 

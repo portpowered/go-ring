@@ -127,7 +127,12 @@ func authCommand(ctx context.Context, store tokenStore, args []string, in io.Rea
 
 	switch args[0] {
 	case "login":
-		return login(ctx, store, in, out)
+		err := login(ctx, store, in, out)
+		if err != nil {
+			return err
+		}
+
+		return registerSession(ctx, store)
 	case "status":
 		return authStatus(store, out)
 	case "refresh":
@@ -174,6 +179,8 @@ func printHelp(out io.Writer) error {
 		"health <id> [--refresh] | sound <chime-id> ding|motion | " +
 		"view <id> [--player ffplay] [--debug] [--record-rtp file] " +
 		"[--ice-servers file.json] [--continuous] [--speed 0.5] | events watch <id> [--duration 60s] | " +
+		"events trace <id> [--duration 10m] [--ding] [--motion=false] [--session=false] [--fresh] [--raw file] | " +
+		"events decode <file> | " +
 		"replay-video <recording> --output file.h264"
 
 	_, err := fmt.Fprintln(out, usageText)

@@ -63,6 +63,8 @@ func TestEventsCommandConsumesPairedTranscriptThroughEOF(t *testing.T) {
 			Token:       "synthetic-fcm-token",
 			DeviceID:    "",
 			Action:      "",
+			EventID:     "",
+			OccurredAt:  time.Time{},
 			Credentials: json.RawMessage(`{"token":"synthetic-fcm-token"}`),
 			Data:        nil,
 			Err:         nil,
@@ -72,6 +74,8 @@ func TestEventsCommandConsumesPairedTranscriptThroughEOF(t *testing.T) {
 			Token:       "",
 			DeviceID:    "",
 			Action:      "",
+			EventID:     "",
+			OccurredAt:  time.Time{},
 			Credentials: nil,
 			Data:        nil,
 			Err:         nil,
@@ -81,6 +85,8 @@ func TestEventsCommandConsumesPairedTranscriptThroughEOF(t *testing.T) {
 			Token:       "",
 			DeviceID:    "",
 			Action:      "",
+			EventID:     "",
+			OccurredAt:  time.Time{},
 			Credentials: nil,
 			Data:        nil,
 			Err:         nil,
@@ -109,7 +115,7 @@ func TestEventsCommandConsumesPairedTranscriptThroughEOF(t *testing.T) {
 		return stream, nil
 	}
 
-	store, transport := newCLIEventStore(t, source)
+	store, transport := newCLIEventStore(t, source, "ring-push-register", "ring-push-motion-subscribe")
 
 	var output bytes.Buffer
 
@@ -175,6 +181,8 @@ func TestEventsCommandCancellationCompletesPushCleanup(t *testing.T) {
 				Token:       "synthetic-fcm-token",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: json.RawMessage(`{"token":"synthetic-fcm-token"}`),
 				Data:        nil,
 				Err:         nil,
@@ -191,6 +199,8 @@ func TestEventsCommandCancellationCompletesPushCleanup(t *testing.T) {
 				Token:       "",
 				DeviceID:    "",
 				Action:      "",
+				EventID:     "",
+				OccurredAt:  time.Time{},
 				Credentials: nil,
 				Data:        nil,
 				Err:         nil,
@@ -205,7 +215,7 @@ func TestEventsCommandCancellationCompletesPushCleanup(t *testing.T) {
 
 		return stream, nil
 	}
-	store, transport := newCLIEventStore(t, source)
+	store, transport := newCLIEventStore(t, source, "ring-push-register", "ring-push-motion-subscribe")
 	ctx, cancel := context.WithCancel(context.Background())
 
 	defer cancel()
@@ -310,10 +320,9 @@ func waitCLIEventLines(t *testing.T, lines <-chan string, expected []string) {
 	}
 }
 
-func newCLIEventStore(t *testing.T, source ring.FCMSource) (tokenStore, *replay.Transport) {
+func newCLIEventStore(t *testing.T, source ring.FCMSource, fixtures ...string) (tokenStore, *replay.Transport) {
 	t.Helper()
 
-	fixtures := []string{"ring-session-register", "ring-push-register", "ring-push-motion-subscribe"}
 	exchanges := make([]replay.Exchange, 0, len(fixtures))
 
 	for _, name := range fixtures {
@@ -333,6 +342,7 @@ func newCLIEventStore(t *testing.T, source ring.FCMSource) (tokenStore, *replay.
 		clientOptions: []ring.Option{
 			ring.WithHTTPClient(&http.Client{Transport: transport}),
 			ring.WithFCMSource(source),
+			ring.WithFCMHTTPTransport(transport),
 		},
 	}
 
