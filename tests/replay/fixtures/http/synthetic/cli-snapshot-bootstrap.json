@@ -5,48 +5,6 @@
       "request": {
         "method": "POST",
         "origin": "http://cli.synthetic.test",
-        "path": "/clients_api/session",
-        "query": [],
-        "headers": {
-          "Accept": [
-            "application/json"
-          ],
-          "Accept-Encoding": [
-            "gzip"
-          ],
-          "Authorization": [
-            "Bearer snapshot-token"
-          ],
-          "Content-Length": [
-            "116"
-          ],
-          "Content-Type": [
-            "application/json"
-          ],
-          "Hardware_id": [
-            "snapshot-hardware"
-          ],
-          "User-Agent": [
-            "android:com.ringapp"
-          ]
-        },
-        "headers_mode": "exact",
-        "body": "{\"device\":{\"hardware_id\":\"snapshot-hardware\",\"metadata\":{\"api_version\":11,\"device_model\":\"go-ring\"},\"os\":\"android\"}}"
-      },
-      "response": {
-        "status": 200,
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "body": "{}"
-      }
-    },
-    {
-      "request": {
-        "method": "POST",
-        "origin": "http://cli.synthetic.test",
         "path": "/api/v1/clap/ticket/request/signalsocket",
         "query": [],
         "headers": {
@@ -80,48 +38,6 @@
           ]
         },
         "body": "{\"ticket\":\"snapshot-ticket\"}"
-      }
-    },
-    {
-      "request": {
-        "method": "POST",
-        "origin": "http://cli.synthetic.test",
-        "path": "/clients_api/session",
-        "query": [],
-        "headers": {
-          "Accept": [
-            "application/json"
-          ],
-          "Accept-Encoding": [
-            "gzip"
-          ],
-          "Authorization": [
-            "Bearer snapshot-token"
-          ],
-          "Content-Length": [
-            "116"
-          ],
-          "Content-Type": [
-            "application/json"
-          ],
-          "Hardware_id": [
-            "snapshot-hardware"
-          ],
-          "User-Agent": [
-            "android:com.ringapp"
-          ]
-        },
-        "headers_mode": "exact",
-        "body": "{\"device\":{\"hardware_id\":\"snapshot-hardware\",\"metadata\":{\"api_version\":11,\"device_model\":\"go-ring\"},\"os\":\"android\"}}"
-      },
-      "response": {
-        "status": 200,
-        "headers": {
-          "Content-Type": [
-            "application/json"
-          ]
-        },
-        "body": "{}"
       }
     },
     {

@@ -1,0 +1,51 @@
+{
+  "classification": "synthetic",
+  "volatile_rules": {
+    "hardware": "identity saved by the login; same header and body value",
+    "content_length": "exact original body byte count before placeholder substitution"
+  },
+  "exchanges": [
+    {
+      "request": {
+        "method": "POST",
+        "origin": "http://cli.synthetic.test",
+        "path": "/clients_api/session",
+        "query": [],
+        "headers": {
+          "Accept": [
+            "application/json"
+          ],
+          "Accept-Encoding": [
+            "gzip"
+          ],
+          "Authorization": [
+            "Bearer rotated-access"
+          ],
+          "Content-Length": [
+            "135"
+          ],
+          "Content-Type": [
+            "application/json"
+          ],
+          "Hardware_id": [
+            "$hardware"
+          ],
+          "User-Agent": [
+            "android:com.ringapp"
+          ]
+        },
+        "headers_mode": "exact",
+        "body": "{\"device\":{\"hardware_id\":\"$hardware\",\"metadata\":{\"api_version\":11,\"device_model\":\"go-ring\"},\"os\":\"android\"}}"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": [
+            "application/json"
+          ]
+        },
+        "body": "{}"
+      }
+    }
+  ]
+}

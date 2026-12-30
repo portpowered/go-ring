@@ -52,7 +52,7 @@ func closeDiagnosticPairResponse(t *testing.T, response *http.Response) {
 func TestDiagnosticCLIHTTPPairsRejectMismatch(t *testing.T) {
 	t.Parallel()
 
-	pairs := loadDiagnosticHTTPPairs(t, "cli-health-sound-reboot.json")
+	pairs := loadDiagnosticHTTPPairs(t, "cli-login-session.json")
 
 	for name, mutate := range map[string]func(*http.Request){
 		"method":       func(request *http.Request) { request.Method = http.MethodGet },

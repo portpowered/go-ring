@@ -16,6 +16,15 @@ import (
 )
 
 func eventsCommand(ctx context.Context, store tokenStore, args []string, out io.Writer) error {
+	if len(args) > 0 {
+		switch args[0] {
+		case "trace":
+			return eventsTraceCommand(ctx, store, args[1:], out)
+		case "decode":
+			return eventsDecodeCommand(args[1:], out)
+		}
+	}
+
 	if len(args) < 2 || args[0] != "watch" {
 		return usage(out)
 	}
@@ -105,7 +114,7 @@ func writePushEvent(credentialsPath string, event ring.FCMEvent, out io.Writer) 
 			_, _ = fmt.Fprintln(out, "FCM credentials saved")
 		case ring.PushMessage:
 			_, _ = fmt.Fprintf(out, "FCM message: device=%s action=%s\n", event.DeviceID, event.Action)
-		case ring.PushRegistered, ring.PushConnected, ring.PushRetry, ring.PushClosed:
+		case ring.PushRegistered, ring.PushConnected, ring.PushRetry, ring.PushClosed, ring.PushRejected:
 			_, _ = fmt.Fprintf(out, "FCM %s\n", event.Kind)
 		default:
 			_, _ = fmt.Fprintf(out, "FCM %s\n", event.Kind)

@@ -170,6 +170,18 @@ func login(ctx context.Context, store tokenStore, in io.Reader, out io.Writer) e
 	return nil
 }
 
+// registerSession registers a new login's hardware ID with Ring, which Ring expects once per login.
+func registerSession(ctx context.Context, store tokenStore) error {
+	return withClient(ctx, store, func(client *ring.Client, auth ring.AuthContext) error {
+		err := client.RegisterSession(ctx, ring.RegisterSessionRequest{Auth: auth})
+		if err != nil {
+			return wrapCommandError("login saved, but registering the Ring session failed", err)
+		}
+
+		return nil
+	})
+}
+
 func readLoginPassword(reader *bufio.Reader, in io.Reader, out io.Writer) (string, error) {
 	password := os.Getenv("RING_PASSWORD")
 	if password != "" {

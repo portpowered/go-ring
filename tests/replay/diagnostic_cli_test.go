@@ -29,11 +29,15 @@ func TestDiagnosticCLIHTTPReplay(t *testing.T) {
 	authServer := newDiagnosticCLIAuthPairs(t)
 	defer authServer.Close()
 
+	sessionServer, registeredHardware := newDiagnosticCLISessionPairs(t)
+
 	login := exec.CommandContext(
 		t.Context(),
 		exe,
 		"--token-file",
 		tokenFile,
+		"--api-base",
+		sessionServer.URL,
 		"--oauth-base",
 		authServer.URL,
 		"auth",
@@ -62,6 +66,10 @@ func TestDiagnosticCLIHTTPReplay(t *testing.T) {
 	}
 
 	assertDiagnosticTokenFileKeys(t, rotated)
+
+	if !strings.Contains(string(rotated), registeredHardware()) {
+		t.Fatal("login registered a session for another hardware identity than the saved one")
+	}
 
 	var expired map[string]any
 	{

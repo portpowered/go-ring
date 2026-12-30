@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/google/uuid"
@@ -45,6 +46,43 @@ func newDiagnosticCLIAuthPairs(t *testing.T) *httptest.Server {
 	}
 
 	return newDiagnosticCLIHTTPPairsWithRules(t, "cli-login-refresh.json", bindings.normalize, restore)
+}
+
+// newDiagnosticCLISessionPairs serves the session registration of a new login. The returned function
+// gives the hardware identity it registered.
+func newDiagnosticCLISessionPairs(t *testing.T) (*httptest.Server, func() string) {
+	t.Helper()
+
+	var registered atomic.Value
+
+	registered.Store("no session was registered")
+
+	normalize := func(request *http.Request) error {
+		body, err := io.ReadAll(request.Body)
+		if err != nil {
+			return diagnosticOAuthRuleError{field: "session body", cause: err}
+		}
+
+		hardware := request.Header.Get("Hardware_id")
+		if hardware == "" {
+			return diagnosticOAuthRuleError{field: "session hardware identity", cause: nil}
+		}
+
+		registered.Store(hardware)
+		request.Header.Set("Hardware_id", "$hardware")
+
+		request.Body = io.NopCloser(strings.NewReader(strings.ReplaceAll(string(body), hardware, "$hardware")))
+
+		return nil
+	}
+
+	server := newDiagnosticCLIHTTPPairsWithRules(t, "cli-login-session.json", normalize, nil)
+
+	return server, func() string {
+		hardware, _ := registered.Load().(string)
+
+		return hardware
+	}
 }
 
 func (bindings *diagnosticOAuthBindings) normalize(request *http.Request) error {
