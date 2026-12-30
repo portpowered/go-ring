@@ -190,7 +190,10 @@ func (c *Client) doRegister(ctx context.Context, androidID, securityToken uint64
 
 	token := answer.Get("token")
 	if res.StatusCode < 200 || res.StatusCode > 299 || token == "" {
-		reason, found := strings.CutPrefix(text, "Error=")
+		// A later field could hold a token, and this text reaches logs.
+		first, _, _ := strings.Cut(text, "&")
+
+		reason, found := strings.CutPrefix(first, "Error=")
 		if answer.Has("Error") || !found {
 			reason = answer.Get("Error")
 		}

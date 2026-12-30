@@ -71,8 +71,11 @@ func TestRegisterRepeatsARefusalThatCanPass(t *testing.T) {
 		"service away":      {http.StatusOK, []string{"Error=SERVICE_NOT_AVAILABLE", "token=synthetic"}, 2, ""},
 		"server error":      {http.StatusBadGateway, []string{"<html>"}, 5, "HTTP 502: no token and no reason"},
 		"too many requests": {http.StatusTooManyRequests, []string{""}, 5, "HTTP 429"},
-		"unescaped reason":  {http.StatusBadRequest, []string{"Error=INVALID 100% bad"}, 1, "HTTP 400: INVALID 100% bad"},
-		"empty answer":      {http.StatusOK, []string{""}, 1, "no token and no reason"},
+		"unescaped reason": {
+			http.StatusBadRequest,
+			[]string{"Error=INVALID 100% bad&token=secret"}, 1, "HTTP 400: INVALID 100% bad",
+		},
+		"empty answer": {http.StatusOK, []string{""}, 1, "no token and no reason"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -102,6 +105,7 @@ func TestRegisterRepeatsARefusalThatCanPass(t *testing.T) {
 
 			require.ErrorAs(t, err, &refused)
 			require.ErrorContains(t, err, test.reason)
+			require.NotContains(t, err.Error(), "secret")
 		})
 	}
 }
