@@ -52,7 +52,7 @@ func eventsTraceCommand(ctx context.Context, store tokenStore, args []string, ou
 			return openErr
 		}
 
-		defer func() { _ = file.Close() }()
+		defer closeMessageFile(file)
 
 		raw = file
 	}
@@ -122,6 +122,16 @@ func createPrivateFile(path string) (*os.File, error) {
 	return file, nil
 }
 
+// closeMessageFile removes a file without messages, so the next run can use the same name.
+func closeMessageFile(file *os.File) {
+	info, err := file.Stat()
+	_ = file.Close()
+
+	if err == nil && info.Size() == 0 {
+		_ = os.Remove(file.Name())
+	}
+}
+
 type eventTrace struct {
 	client          *ring.Client
 	auth            ring.AuthContext
@@ -166,11 +176,12 @@ func (t eventTrace) register(ctx context.Context) (*ring.PushReceiver, error) {
 			return "", wrapCommandError("register receiver", registerErr)
 		}
 
-		if len(saved) > 0 && bytes.Equal(saved, receiver.Credentials) {
-			return "kept the saved receiver", nil
+		result := "new receiver"
+		if receiverToken(saved) == receiver.Token {
+			result = "kept the saved receiver"
 		}
 
-		return "new receiver", savePushCredentials(t.credentialsPath, receiver.Credentials)
+		return result, savePushCredentials(t.credentialsPath, receiver.Credentials)
 	})
 	if err != nil {
 		return nil, err
@@ -220,6 +231,16 @@ func (t eventTrace) savedCredentials() (json.RawMessage, error) {
 	return saved, nil
 }
 
+func receiverToken(credentials json.RawMessage) string {
+	var saved struct {
+		Token string `json:"token"`
+	}
+
+	_ = json.Unmarshal(credentials, &saved)
+
+	return saved.Token
+}
+
 func (t eventTrace) step(name string, call func() (string, error)) error {
 	started := time.Now()
 	result, err := call()
@@ -237,43 +258,71 @@ func (t eventTrace) step(name string, call func() (string, error)) error {
 }
 
 func (t eventTrace) listen(ctx context.Context, events <-chan ring.FCMEvent) error {
-	messages := 0
+	messages, connected := 0, false
 
 	for {
-		select {
-		case <-ctx.Done():
+		event, open := nextEvent(ctx, events)
+		if !open {
 			t.reportf("Stopped after %d message(s)", messages)
 
+			if !connected {
+				return commandError("the message connection to Google never opened")
+			}
+
 			return nil
-		case event, open := <-events:
-			if !open {
-				t.reportf("Stopped after %d message(s)", messages)
+		}
 
-				return nil
+		switch event.Kind {
+		case ring.PushMessage:
+			messages++
+
+			t.reportf("%s", describeMessage(event, t.options.deviceID, time.Now()))
+
+			err := t.saveMessage(event.Data)
+			if err != nil {
+				return err
 			}
+		case ring.PushRejected:
+			t.reportf("Google connection: rejected: %v", event.Err)
 
-			switch event.Kind {
-			case ring.PushMessage:
-				messages++
-
-				t.reportf("%s", describeMessage(event, t.options.deviceID, time.Now()))
-
-				_, err := fmt.Fprintln(t.raw, string(event.Data))
-				if err != nil {
-					return wrapCommandError("save message", err)
-				}
-			case ring.PushRejected:
-				t.reportf("Google connection: rejected: %v", event.Err)
-
-				return wrapCommandError("Google rejected the receiver; run again with --fresh", event.Err)
-			case ring.PushRetry:
-				// A message that cannot be decrypted also arrives here.
-				t.reportf("Google connection: lost or unreadable message, will retry: %v", event.Err)
-			case ring.PushConnected, ring.PushClosed, ring.PushRegistered, ring.PushCredentials:
-				t.reportf("Google connection: %s", event.Kind)
-			}
+			return wrapCommandError("Google rejected the receiver; run again with --fresh", event.Err)
+		case ring.PushRetry:
+			// A message that cannot be decrypted also arrives here.
+			t.reportf("Google connection: lost or unreadable message, will retry: %v", event.Err)
+		case ring.PushConnected, ring.PushClosed, ring.PushRegistered, ring.PushCredentials:
+			connected = connected || event.Kind == ring.PushConnected
+			t.reportf("Google connection: %s", event.Kind)
 		}
 	}
+}
+
+func nextEvent(ctx context.Context, events <-chan ring.FCMEvent) (ring.FCMEvent, bool) {
+	select {
+	case <-ctx.Done():
+		var none ring.FCMEvent
+
+		return none, false
+	case event, open := <-events:
+		return event, open
+	}
+}
+
+// saveMessage writes one line, which events decode reads back.
+func (t eventTrace) saveMessage(data json.RawMessage) error {
+	var line bytes.Buffer
+
+	err := json.Compact(&line, data)
+	if err != nil {
+		line.Reset()
+		line.Write(bytes.ReplaceAll(data, []byte("\n"), []byte(" ")))
+	}
+
+	_, err = fmt.Fprintln(t.raw, line.String())
+	if err != nil {
+		return wrapCommandError("save message", err)
+	}
+
+	return nil
 }
 
 func (t eventTrace) reportf(format string, values ...any) {

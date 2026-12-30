@@ -175,7 +175,7 @@ func registerSession(ctx context.Context, store tokenStore) error {
 	return withClient(ctx, store, func(client *ring.Client, auth ring.AuthContext) error {
 		err := client.RegisterSession(ctx, ring.RegisterSessionRequest{Auth: auth})
 		if err != nil {
-			return wrapCommandError("login saved, but registering the Ring session failed", err)
+			return wrapCommandError("login saved, but Ring refused its session; wait 30 minutes and log in again", err)
 		}
 
 		return nil

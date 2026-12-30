@@ -82,7 +82,7 @@ func TestEventsTraceReportsEveryStepAndTheMessage(t *testing.T) {
 
 	store, transport := newCLIEventStore(t, replayPushEvents(
 		pushEvent(ring.PushConnected, ""),
-		pushEvent(ring.PushMessage, syntheticMotionMessage),
+		pushEvent(ring.PushMessage, "\n"+strings.Replace(syntheticMotionMessage, "{", "{\n", 1)),
 	),
 		filepath.Join("fcm", "checkin-existing"),
 		"ring-session-register", "ring-push-register", "ring-push-motion-subscribe",
@@ -103,7 +103,8 @@ func TestEventsTraceReportsEveryStepAndTheMessage(t *testing.T) {
 	}
 
 	assertOrdered(t, output.String(),
-		"Google receiver: ", "Ring session: accepted", "Ring push token: accepted", "Ring motion subscription: accepted",
+		"Google receiver: kept the saved receiver", "Ring session: accepted",
+		"Ring push token: accepted", "Ring motion subscription: accepted",
 		"Ring ding subscription: skipped", "Google connection: connected",
 		"Message: action=motion device=1000 id=77 time=2024-08-29T15:33:41Z delay=", "[complete]",
 		"data.data.event.ding.created_at", "Stopped after 1 message(s)",
@@ -200,5 +201,46 @@ func TestEventsTraceRejectsUnusableOptions(t *testing.T) {
 		if err == nil {
 			t.Fatalf("%v was accepted", args)
 		}
+	}
+}
+
+func TestEventsTraceFailsWithoutAMessageConnection(t *testing.T) {
+	t.Parallel()
+
+	refused := pushEvent(ring.PushRejected, "")
+	refused.Err = commandError("synthetic refusal")
+	broken := pushEvent(ring.PushRetry, "")
+	broken.Err = commandError("synthetic outage")
+
+	for name, test := range map[string]struct {
+		event ring.FCMEvent
+		want  string
+	}{
+		"rejected":     {refused, "--fresh"},
+		"never opened": {broken, "never opened"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			store, _ := newCLIEventStore(t, replayPushEvents(test.event),
+				filepath.Join("fcm", "checkin-existing"), "ring-push-register", "ring-push-motion-subscribe")
+
+			err := os.WriteFile(filepath.Join(filepath.Dir(store.path), "push.json"), syntheticPushCredentials(t), 0o600)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			rawPath := filepath.Join(t.TempDir(), "messages.jsonl")
+
+			err = eventsCommand(t.Context(), store, []string{"trace", "1000", "--session=false", "--raw", rawPath}, io.Discard)
+			if err == nil || !strings.Contains(err.Error(), test.want) {
+				t.Fatalf("trace error = %v, want %q", err, test.want)
+			}
+
+			_, err = os.Stat(rawPath)
+			if !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("a trace without messages left its file behind: %v", err)
+			}
+		})
 	}
 }
