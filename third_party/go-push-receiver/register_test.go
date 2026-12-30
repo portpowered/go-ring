@@ -2,6 +2,7 @@ package pushreceiver_test
 
 import (
 	"bytes"
+	"context"
 	"io"
 	"net/http"
 	"strings"
@@ -67,7 +68,11 @@ func TestRegisterRepeatsARefusalThatCanPass(t *testing.T) {
 			http.StatusBadRequest,
 			[]string{"Error=INVALID_PARAMETERS: invalid subtype"}, 1, "HTTP 400: INVALID_PARAMETERS: invalid subtype",
 		},
-		"empty answer": {http.StatusOK, []string{""}, 1, "no token and no reason"},
+		"service away":      {http.StatusOK, []string{"Error=SERVICE_NOT_AVAILABLE", "token=synthetic"}, 2, ""},
+		"server error":      {http.StatusBadGateway, []string{"<html>"}, 5, "HTTP 502: no token and no reason"},
+		"too many requests": {http.StatusTooManyRequests, []string{""}, 5, "HTTP 429"},
+		"unescaped reason":  {http.StatusBadRequest, []string{"Error=INVALID 100% bad"}, 1, "HTTP 400: INVALID 100% bad"},
+		"empty answer":      {http.StatusOK, []string{""}, 1, "no token and no reason"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -99,4 +104,24 @@ func TestRegisterRepeatsARefusalThatCanPass(t *testing.T) {
 			require.ErrorContains(t, err, test.reason)
 		})
 	}
+}
+
+func TestRegisterStopsWaitingWhenItsCallerLeaves(t *testing.T) {
+	t.Parallel()
+
+	ctx, leave := context.WithTimeout(t.Context(), 10*time.Millisecond)
+	defer leave()
+
+	google := &scriptedGoogle{status: http.StatusOK, answers: []string{refusedForNow}, requests: nil}
+	_, err := pushreceiver.New(
+		&pushreceiver.Config{ApiKey: "", ProjectID: "", AppID: "", VapidKey: ""},
+		pushreceiver.WithHTTPClient(google),
+		pushreceiver.WithRegisterRetryDelay(time.Hour),
+	).Register(ctx)
+
+	var refused *pushreceiver.RegistrationError
+
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.ErrorAs(t, err, &refused)
+	require.Len(t, google.requests, 1)
 }

@@ -184,14 +184,18 @@ func (c *Client) doRegister(ctx context.Context, androidID, securityToken uint64
 		return "", wrapError(err, "read GCM register response")
 	}
 
-	answer, err := url.ParseQuery(strings.TrimSpace(string(data)))
-	if err != nil {
-		answer = url.Values{}
-	}
+	// Google does not always escape its text. The parser still returns every field that it can read.
+	text := strings.TrimSpace(string(data))
+	answer, _ := url.ParseQuery(text)
 
 	token := answer.Get("token")
 	if res.StatusCode < 200 || res.StatusCode > 299 || token == "" {
-		return "", &RegistrationError{StatusCode: res.StatusCode, Reason: answer.Get("Error")}
+		reason, found := strings.CutPrefix(text, "Error=")
+		if answer.Has("Error") || !found {
+			reason = answer.Get("Error")
+		}
+
+		return "", &RegistrationError{StatusCode: res.StatusCode, Reason: reason}
 	}
 
 	return token, nil
