@@ -95,7 +95,7 @@ paths:
                 summary: Synthetic legacy registration form
                 value:
                   app: org.chromium.linux
-                  X-subtype: '1:876313859327:android:e10ec6ddb3c81f39'
+                  X-subtype: 'wp:receiver.push.com#00000000-0000-4000-8000-000000000000'
                   device: '123456789'
                   sender: BDOU99-h67HcA6JeFXHbSNMu7e2yNNu3RzoMj8TM4W88jITfq7ZmPvIM1Iv-4_l2LxQcYwhqby2xGpWwzjfAnG4
                 x-example-evidence: synthetic
@@ -288,7 +288,8 @@ components:
           const: org.chromium.linux
         X-subtype:
           type: string
-          const: 1:876313859327:android:e10ec6ddb3c81f39
+          description: Names one browser push subscription. Google refuses other forms, such as an Android app ID.
+          pattern: '^wp:receiver\.push\.com#[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
         device:
           type: string
           pattern: '^[0-9]+$'

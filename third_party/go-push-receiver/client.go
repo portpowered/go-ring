@@ -42,6 +42,7 @@ type Client struct {
 	receivedPersistentID []string
 	retryDisabled        bool
 	savedCredentialsOnly bool
+	registerRetryDelay   time.Duration
 	Events               chan Event
 }
 
@@ -52,6 +53,7 @@ func New(config *Config, options ...ClientOption) *Client {
 	client.projectID = config.ProjectID
 	client.appID = config.AppID
 	client.vapidKey = config.VapidKey
+	client.registerRetryDelay = defaultRegisterRetryDelay
 
 	for _, option := range options {
 		option(client)

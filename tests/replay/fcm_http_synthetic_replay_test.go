@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/portpowered/go-ring/internal/protocol"
 	"github.com/portpowered/go-ring/internal/ringerrors"
 	"github.com/portpowered/go-ring/internal/testkit/replay"
@@ -20,6 +22,8 @@ import (
 	pushreceiver "github.com/portpowered/go-ring/third_party/go-push-receiver"
 	"github.com/stretchr/testify/require"
 )
+
+const syntheticFCMSubtypeID = "00000000-0000-4000-8000-000000000000"
 
 const syntheticFCMFID = "cAAAAAAAAAAAAAAAAAAAAAA="
 
@@ -37,6 +41,13 @@ func (normalizer fcmReplayNormalizer) RoundTrip(request *http.Request) (*http.Re
 	}
 
 	switch request.URL.Host {
+	case protocol.FCMRegisterHost:
+		if request.URL.Path == protocol.FCMRegisterPath {
+			body, err = normalizeFCMSubtype(body)
+			if err != nil {
+				return nil, err
+			}
+		}
 	case protocol.FCMInstallationsHost:
 		var fields map[string]any
 
@@ -78,6 +89,25 @@ func (normalizer fcmReplayNormalizer) RoundTrip(request *http.Request) (*http.Re
 	}
 
 	return response, nil
+}
+
+// normalizeFCMSubtype checks the random part of the subtype and gives it the fixture's value.
+func normalizeFCMSubtype(body []byte) ([]byte, error) {
+	form, err := url.ParseQuery(string(body))
+	if err != nil {
+		return nil, ringerrors.NewBadRequestError("decode synthetic receiver registration", err)
+	}
+
+	id, found := strings.CutPrefix(form.Get(protocol.FCMRegisterFormSubtypeKey), protocol.FCMRegisterSubtypePrefix)
+
+	parsed, err := uuid.Parse(id)
+	if err != nil || !found || parsed.Version() != 4 {
+		return nil, ringerrors.NewBadRequestError("receiver subtype is not a random browser subscription", err)
+	}
+
+	form.Set(protocol.FCMRegisterFormSubtypeKey, protocol.FCMRegisterSubtypePrefix+syntheticFCMSubtypeID)
+
+	return []byte(form.Encode()), nil
 }
 
 func TestFCMHTTPSetupUsesPairedSyntheticReplay(t *testing.T) {

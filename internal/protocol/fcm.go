@@ -28,6 +28,7 @@ const (
 	// #nosec G101 -- public VAPID application key from the pinned receiver protocol.
 	FCMDefaultVAPIDKey              = "BDOU99-h67HcA6JeFXHbSNMu7e2yNNu3RzoMj8TM4W88jITfq7ZmPvIM1Iv-4_l2LxQcYwhqby2xGpWwzjfAnG4"
 	FCMRegistrationEndpointPrefix   = "https://fcm.googleapis.com/fcm/send/"
+	FCMRegisterSubtypePrefix        = "wp:receiver.push.com#"
 	FCMAndroidAppIdentifier         = "org.chromium.linux"
 	FCMInstallationsAppIDKey        = "appId"
 	FCMInstallationsAuthVersionKey  = "authVersion"

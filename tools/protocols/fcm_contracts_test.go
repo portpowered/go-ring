@@ -257,7 +257,7 @@ func assertFCMLegacyExamples(t *testing.T, spec openAPIDocument, operation *open
 
 	legacyRequest := map[string]any{
 		"app":       "org.chromium.linux",
-		"X-subtype": "1:876313859327:android:e10ec6ddb3c81f39",
+		"X-subtype": "wp:receiver.push.com#00000000-0000-4000-8000-000000000000",
 		"device":    "12345",
 		"sender": "BDOU99-h67HcA6JeFXHbSNMu7e2yNNu3RzoMj8TM4W88jITfq7ZmPvIM1Iv-" +
 			"4_l2LxQcYwhqby2xGpWwzjfAnG4",
@@ -277,6 +277,15 @@ func assertFCMLegacyExamples(t *testing.T, spec openAPIDocument, operation *open
 	if err != nil {
 		t.Errorf("legacy registration response schema rejected a valid synthetic response: %v", err)
 	}
+
+	valid := legacyRequest["X-subtype"]
+	legacyRequest["X-subtype"] = "1:876313859327:android:e10ec6ddb3c81f39"
+
+	if spec.validate(t, requestSchema, legacyRequest) == nil {
+		t.Error("legacy registration request schema accepted an Android app ID, which Google refuses")
+	}
+
+	legacyRequest["X-subtype"] = valid
 
 	legacyRequest["unexpected"] = "rejected"
 	if spec.validate(t, requestSchema, legacyRequest) == nil {

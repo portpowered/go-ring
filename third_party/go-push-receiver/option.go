@@ -12,6 +12,7 @@ import (
 	"crypto/tls"
 	"log/slog"
 	"net"
+	"time"
 )
 
 // ClientOption configures a push receiver client.
@@ -97,6 +98,13 @@ func WithDialer(dialer *net.Dialer) ClientOption {
 func WithRetry(retry bool) ClientOption {
 	return func(client *Client) {
 		client.retryDisabled = !retry
+	}
+}
+
+// WithRegisterRetryDelay sets the wait before a refused registration is repeated.
+func WithRegisterRetryDelay(delay time.Duration) ClientOption {
+	return func(client *Client) {
+		client.registerRetryDelay = delay
 	}
 }
 
