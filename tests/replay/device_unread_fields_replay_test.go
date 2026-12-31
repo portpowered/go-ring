@@ -97,6 +97,7 @@ func TestListDevicesReadsEveryBatteryLevelFormat(t *testing.T) {
 		{wire: `63.6`, level: percent(64), battery: true, unread: nil},
 		{wire: `"64"`, level: percent(64), battery: true, unread: nil},
 		{wire: `4081`, level: percent(4081), battery: false, unread: nil},
+		{wire: `3000000000`, level: nil, battery: false, unread: unreadLevel},
 		{wire: `"NaN"`, level: nil, battery: false, unread: unreadLevel},
 		{wire: `"unknown"`, level: nil, battery: false, unread: unreadLevel},
 		{wire: `{"value":64}`, level: nil, battery: false, unread: unreadLevel},
@@ -114,6 +115,17 @@ func TestListDevicesReadsEveryBatteryLevelFormat(t *testing.T) {
 			require.Equal(t, testCase.battery, response.Devices[0].Supports(ringapimodels.DeviceCapabilityBattery))
 		})
 	}
+}
+
+func TestListDevicesNamesNoBatteryLevelWithoutHealth(t *testing.T) {
+	t.Parallel()
+
+	response, err := clientAnswering(t, `{"devices":[{"id":42,"kind":"synthetic","description":"Yard"}]}`).
+		ListDevices(newTestContext(), unreadFieldsRequest())
+	require.NoError(t, err)
+	require.Empty(t, response.UnreadFields)
+	require.Len(t, response.Devices, 1)
+	require.False(t, response.Devices[0].Supports(ringapimodels.DeviceCapabilityBattery))
 }
 
 func TestGetDeviceDetailLeavesOutValuesItCannotRead(t *testing.T) {

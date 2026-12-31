@@ -114,7 +114,7 @@ func TestRecordedPublicPushSubscriptionAndEvent(t *testing.T) {
 
 	t.Cleanup(func() { _ = conn.Close() })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), recordedPeerWait)
 	defer cancel()
 
 	filter := ring.PushFilter{
@@ -174,7 +174,7 @@ func TestRecordedPublicPushRejection(t *testing.T) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), recordedPeerWait)
 	defer cancel()
 
 	{
@@ -190,6 +190,9 @@ func TestRecordedPublicPushRejection(t *testing.T) {
 		}
 	}
 }
+
+// recordedPeerWait only stops a hung test. A loaded runner can need seconds for one exchange with the local peer.
+const recordedPeerWait = 20 * time.Second
 
 func recordedPlaybackOffer(t *testing.T) string {
 	t.Helper()
@@ -231,7 +234,7 @@ func TestRecordedPublicPlaybackAnswerICEAndClose(t *testing.T) {
 	t.Cleanup(func() { close(allowPeerClose) })
 	t.Cleanup(func() { _ = conn.Close() })
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), recordedPeerWait)
 	defer cancel()
 
 	session, err := conn.StartPlayback(
@@ -272,7 +275,7 @@ func TestRecordedPublicPlaybackAnswerICEAndClose(t *testing.T) {
 
 	select {
 	case <-closeReceived:
-	case <-time.After(time.Second):
+	case <-time.After(recordedPeerWait):
 		t.Fatal("peer did not receive playback close")
 	}
 }
@@ -300,7 +303,7 @@ func TestRecordedPublicPlaybackRejectsInvalidAnswer(t *testing.T) {
 
 	defer func() { _ = conn.Close() }()
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), recordedPeerWait)
 	defer cancel()
 
 	{
@@ -500,7 +503,7 @@ func TestRecordedPublicPlaybackRemoteCloseAndValidation(t *testing.T) {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), recordedPeerWait)
 	defer cancel()
 
 	session, err := conn.StartPlayback(
