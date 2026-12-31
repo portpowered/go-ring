@@ -51,10 +51,13 @@ func TestListDevicesLeavesOutValuesItCannotRead(t *testing.T) {
 func TestListDevicesDoesNotRepeatAccountIdentifiersInUnreadFields(t *testing.T) {
 	t.Parallel()
 
-	response, err := clientAnswering(t, `{"devices":[{"id":42,"kind":"chime","description":"Hall"}],
-		"device_operation_sets":{"3F2A-private":"unexpected"}}`).ListDevices(newTestContext(), unreadFieldsRequest())
+	response, err := clientAnswering(t, `{"devices":[
+		{"id":42,"kind":"chime","description":"Hall","undeclared_name":1e999}],
+		"device_operation_sets":{"3F2A-private":7,"a3f9c1d2e4b5":7,"janedoe":{"operations":7}}}`).
+		ListDevices(newTestContext(), unreadFieldsRequest())
 	require.NoError(t, err)
-	require.Equal(t, []string{"device_operation_sets.*"}, response.UnreadFields)
+	require.Equal(t, []string{"device_operation_sets.*", "device_operation_sets.*.*", "devices[].*"},
+		response.UnreadFields)
 	require.Len(t, response.Devices, 1)
 }
 

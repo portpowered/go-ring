@@ -3,18 +3,15 @@ package rest
 import (
 	"encoding/json"
 	"maps"
-	"regexp"
+	"reflect"
 	"slices"
+	"strings"
 )
 
 const (
 	jsonArrayPathSuffix  = "[]"
 	jsonDynamicPathLabel = "*"
 )
-
-// schemaFieldName matches the snake_case names that Ring gives its fields. Any other key may be an
-// identifier from the account, so a reported path never repeats it.
-var schemaFieldName = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // tolerantDecoder removes the parts of a JSON document that a wire model cannot decode, so that one
 // value in an unexpected format does not cost the caller the whole document.
@@ -23,7 +20,7 @@ type tolerantDecoder struct {
 }
 
 // decodeReadableFields decodes data into result without the values that result's model cannot hold, and
-// returns the paths of those values. A path holds field names only, never a value. It fails when
+// returns the paths of those values. A path holds declared field names only, never a value. It fails when
 // nothing could be saved.
 func decodeReadableFields[T any](data []byte, result *T) ([]string, bool) {
 	accepts := func(candidate json.RawMessage) bool {
@@ -33,7 +30,7 @@ func decodeReadableFields[T any](data []byte, result *T) ([]string, bool) {
 	}
 	decoder := &tolerantDecoder{unread: make(map[string]struct{})}
 
-	readable, ok := decoder.prune(data, "", accepts)
+	readable, ok := decoder.prune(data, modelPosition{path: "", model: reflect.TypeFor[T]()}, accepts)
 	if !ok {
 		return nil, false
 	}
@@ -51,7 +48,7 @@ func decodeReadableFields[T any](data []byte, result *T) ([]string, bool) {
 // prune returns value without the parts that accepts refuses, or false when none of it is usable.
 func (d *tolerantDecoder) prune(
 	value json.RawMessage,
-	path string,
+	at modelPosition,
 	accepts func(json.RawMessage) bool,
 ) (json.RawMessage, bool) {
 	if accepts(value) {
@@ -60,28 +57,28 @@ func (d *tolerantDecoder) prune(
 
 	var object map[string]json.RawMessage
 	if json.Unmarshal(value, &object) == nil && accepts(json.RawMessage(`{}`)) {
-		return d.pruneObject(object, path, accepts)
+		return d.pruneObject(object, at, accepts)
 	}
 
 	var array []json.RawMessage
 	if json.Unmarshal(value, &array) == nil && accepts(json.RawMessage(`[]`)) {
-		return d.pruneArray(array, path, accepts)
+		return d.pruneArray(array, at, accepts)
 	}
 
-	d.unread[path] = struct{}{}
+	d.unread[at.path] = struct{}{}
 
 	return nil, false
 }
 
 func (d *tolerantDecoder) pruneObject(
 	object map[string]json.RawMessage,
-	path string,
+	at modelPosition,
 	accepts func(json.RawMessage) bool,
 ) (json.RawMessage, bool) {
 	kept := make(map[string]json.RawMessage, len(object))
 
 	for name, value := range object {
-		readable, ok := d.prune(value, fieldPath(path, name), func(candidate json.RawMessage) bool {
+		readable, ok := d.prune(value, at.field(name), func(candidate json.RawMessage) bool {
 			wrapped, err := json.Marshal(map[string]json.RawMessage{name: candidate})
 
 			return err == nil && accepts(wrapped)
@@ -96,13 +93,13 @@ func (d *tolerantDecoder) pruneObject(
 
 func (d *tolerantDecoder) pruneArray(
 	array []json.RawMessage,
-	path string,
+	at modelPosition,
 	accepts func(json.RawMessage) bool,
 ) (json.RawMessage, bool) {
 	kept := make([]json.RawMessage, 0, len(array))
 
 	for _, value := range array {
-		readable, ok := d.prune(value, path+jsonArrayPathSuffix, func(candidate json.RawMessage) bool {
+		readable, ok := d.prune(value, at.element(), func(candidate json.RawMessage) bool {
 			wrapped, err := json.Marshal([]json.RawMessage{candidate})
 
 			return err == nil && accepts(wrapped)
@@ -121,14 +118,64 @@ func remarshal(kept any, accepts func(json.RawMessage) bool) (json.RawMessage, b
 	return readable, err == nil && accepts(readable)
 }
 
-func fieldPath(parent, name string) string {
-	if !schemaFieldName.MatchString(name) {
-		name = jsonDynamicPathLabel
+// modelPosition is a place in a document, with the wire model that describes it. The model is nil
+// where the schema describes nothing.
+type modelPosition struct {
+	path  string
+	model reflect.Type
+}
+
+func (p modelPosition) element() modelPosition {
+	next := modelPosition{path: p.path + jsonArrayPathSuffix, model: nil}
+	if model := p.dereferenced(); model != nil && model.Kind() == reflect.Slice {
+		next.model = model.Elem()
 	}
 
-	if parent == "" {
-		return name
+	return next
+}
+
+// field names a key only when the model declares it. Any other key comes from the account's data
+// and may identify it, so the path shows a placeholder.
+func (p modelPosition) field(name string) modelPosition {
+	next := modelPosition{path: jsonDynamicPathLabel, model: nil}
+
+	if model := p.dereferenced(); model != nil {
+		if model.Kind() == reflect.Map {
+			next.model = model.Elem()
+		} else if declared, found := declaredField(model, name); found {
+			next = modelPosition{path: name, model: declared}
+		}
 	}
 
-	return parent + "." + name
+	if p.path != "" {
+		next.path = p.path + "." + next.path
+	}
+
+	return next
+}
+
+func (p modelPosition) dereferenced() reflect.Type {
+	model := p.model
+	for model != nil && model.Kind() == reflect.Pointer {
+		model = model.Elem()
+	}
+
+	return model
+}
+
+func declaredField(model reflect.Type, name string) (reflect.Type, bool) {
+	if model.Kind() != reflect.Struct {
+		return nil, false
+	}
+
+	for i := range model.NumField() {
+		field := model.Field(i)
+
+		tag, _, _ := strings.Cut(field.Tag.Get("json"), ",")
+		if tag == name && tag != "-" {
+			return field.Type, true
+		}
+	}
+
+	return nil, false
 }
