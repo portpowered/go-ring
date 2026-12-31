@@ -14,13 +14,16 @@ import (
 func (c *Client) ListDevices(ctx context.Context, req ListDevicesRequest) (*ringapimodels.DevicesResponse, error) {
 	ctx = c.accountContext(ctx, req.Auth)
 
-	rawResponse, err := c.restClient.GetDevices(ctx)
+	inventory, err := c.restClient.GetDevices(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	response := &ringapimodels.DevicesResponse{Devices: make([]ringapimodels.Device, 0, len(rawResponse.Devices))}
-	for _, raw := range rawResponse.Devices {
+	response := &ringapimodels.DevicesResponse{
+		Devices:      make([]ringapimodels.Device, 0, len(inventory.List.Devices)),
+		UnreadFields: inventory.UnreadFields,
+	}
+	for _, raw := range inventory.List.Devices {
 		response.Devices = append(response.Devices, convertDevice(raw))
 	}
 

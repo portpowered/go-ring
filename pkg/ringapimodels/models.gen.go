@@ -271,6 +271,9 @@ type DeviceType string
 // DevicesResponse defines model for DevicesResponse.
 type DevicesResponse struct {
 	Devices []Device `json:"devices"`
+
+	// UnreadFields Paths of the values that Ring sent in a format this client does not know, such as devices[].health.rssi. The devices are listed without them. A path holds field names only, never a value.
+	UnreadFields []string `json:"unread_fields,omitempty"`
 }
 
 // Event defines model for Event.

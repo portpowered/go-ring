@@ -75,6 +75,7 @@ components:
       required: [devices]
       properties:
         devices: {type: array, items: {$ref: '#/components/schemas/Device'}}
+        unread_fields: {type: array, items: {type: string}, x-go-type-skip-optional-pointer: true, description: 'Paths of the values that Ring sent in a format this client does not know, such as devices[].health.rssi. The devices are listed without them. A path holds field names only, never a value.'}
     AuthResponse:
       type: object
       required: [access_token, refresh_token, expires_in, token_type]
