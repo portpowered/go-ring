@@ -39,11 +39,13 @@ func (c *Client) GetDeviceDetail(ctx context.Context, req GetDeviceDetailRequest
 
 	detail.OperationSets = operationNames(reading.Detail.DeviceOperationSet)
 	detail.UnreadFields = slices.Concat(reading.UnreadFields, unprojected)
+	slices.Sort(detail.UnreadFields)
 
 	return detail, nil
 }
 
 // GetDeviceStatus returns the connection and battery state derived from device detail.
+// A value that Ring sends in an unknown format is absent; GetDeviceDetail names it in UnreadFields.
 func (c *Client) GetDeviceStatus(ctx context.Context, req GetDeviceDetailRequest) (*DeviceStatus, error) {
 	detail, err := c.GetDeviceDetail(ctx, req)
 	if err != nil {

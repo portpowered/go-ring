@@ -85,19 +85,22 @@ func TestListDevicesFailsWhenADeviceCannotBeIdentified(t *testing.T) {
 func TestListDevicesReadsEveryBatteryLevelFormat(t *testing.T) {
 	t.Parallel()
 
+	unreadLevel := []string{"devices[].health.battery_level"}
+
 	for _, testCase := range []struct {
 		wire    string
 		level   *int
 		battery bool
+		unread  []string
 	}{
-		{wire: `64`, level: percent(64), battery: true},
-		{wire: `63.6`, level: percent(64), battery: true},
-		{wire: `"64"`, level: percent(64), battery: true},
-		{wire: `4081`, level: percent(4081), battery: false},
-		{wire: `"NaN"`, level: nil, battery: false},
-		{wire: `"unknown"`, level: nil, battery: false},
-		{wire: `{"value":64}`, level: nil, battery: false},
-		{wire: `null`, level: nil, battery: false},
+		{wire: `64`, level: percent(64), battery: true, unread: nil},
+		{wire: `63.6`, level: percent(64), battery: true, unread: nil},
+		{wire: `"64"`, level: percent(64), battery: true, unread: nil},
+		{wire: `4081`, level: percent(4081), battery: false, unread: nil},
+		{wire: `"NaN"`, level: nil, battery: false, unread: unreadLevel},
+		{wire: `"unknown"`, level: nil, battery: false, unread: unreadLevel},
+		{wire: `{"value":64}`, level: nil, battery: false, unread: unreadLevel},
+		{wire: `null`, level: nil, battery: false, unread: nil},
 	} {
 		t.Run(testCase.wire, func(t *testing.T) {
 			t.Parallel()
@@ -105,7 +108,7 @@ func TestListDevicesReadsEveryBatteryLevelFormat(t *testing.T) {
 			response, err := clientAnswering(t, `{"devices":[{"id":42,"kind":"synthetic","description":"Yard","health":{`+
 				`"battery_level":`+testCase.wire+`}}]}`).ListDevices(newTestContext(), unreadFieldsRequest())
 			require.NoError(t, err)
-			require.Empty(t, response.UnreadFields)
+			require.Equal(t, testCase.unread, response.UnreadFields)
 			require.Len(t, response.Devices, 1)
 			require.Equal(t, testCase.level, response.Devices[0].Health.BatteryLevel)
 			require.Equal(t, testCase.battery, response.Devices[0].Supports(ringapimodels.DeviceCapabilityBattery))
@@ -126,6 +129,8 @@ func TestGetDeviceDetailLeavesOutValuesItCannotRead(t *testing.T) {
 			battery: fraction(64), unread: []string{"device.alerts", "device.health.tx_rate"}},
 		{name: "projection", body: `"health":{"connected":true,"battery_level":"unknown"}`,
 			battery: nil, unread: []string{"device.health.battery_level"}},
+		{name: "not finite", body: `"alerts":{"connection":"online"},"health":{"battery_level":"NaN","tx_rate":1.5}`,
+			battery: nil, unread: []string{"device.health.battery_level", "device.health.tx_rate"}},
 		{name: "readable", body: `"health":{"connected":true,"battery_level":63.5}`, battery: fraction(63.5), unread: nil},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {

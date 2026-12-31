@@ -38,7 +38,7 @@ func TestBatteryReadingUnmarshalJSON(t *testing.T) {
 		})
 	}
 
-	for _, input := range []string{`"not-a-number"`, `{"value":1}`} {
+	for _, input := range []string{`"not-a-number"`, `{"value":1}`, `"NaN"`, `"Inf"`, `"-Inf"`} {
 		value := ringtypes.BatteryReading(42)
 
 		err := json.Unmarshal([]byte(input), &value)

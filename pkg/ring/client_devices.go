@@ -13,6 +13,10 @@ import (
 	"github.com/portpowered/go-ring/pkg/ringtypes"
 )
 
+// unreadBatteryLevelPath names a battery level that is neither a number nor numeric text. The wire
+// model keeps such a level undecoded, so the inventory decoder does not report it.
+const unreadBatteryLevelPath = "devices[].health.battery_level"
+
 // ListDevices retrieves all devices associated with the account.
 func (c *Client) ListDevices(ctx context.Context, req ListDevicesRequest) (*ringapimodels.DevicesResponse, error) {
 	ctx = c.accountContext(ctx, req.Auth)
@@ -28,7 +32,14 @@ func (c *Client) ListDevices(ctx context.Context, req ListDevicesRequest) (*ring
 	}
 	for _, raw := range inventory.List.Devices {
 		response.Devices = append(response.Devices, convertDevice(raw))
+
+		if hasUnreadBatteryLevel(raw.Health) {
+			response.UnreadFields = append(response.UnreadFields, unreadBatteryLevelPath)
+		}
 	}
+
+	slices.Sort(response.UnreadFields)
+	response.UnreadFields = slices.Compact(response.UnreadFields)
 
 	return response, nil
 }
@@ -256,13 +267,24 @@ func wireBatteryLevel(wire *generatedhttp.DeviceHealth_BatteryLevel) *int {
 	}
 
 	percent := math.Round(float64(*reading))
-	if math.IsNaN(percent) || math.Abs(percent) > math.MaxInt32 {
+	if math.Abs(percent) > math.MaxInt32 {
 		return nil
 	}
 
 	level := int(percent)
 
 	return &level
+}
+
+// hasUnreadBatteryLevel reports whether Ring sent a level that wireBatteryLevel leaves out.
+func hasUnreadBatteryLevel(health *generatedhttp.DeviceHealth) bool {
+	if health == nil || health.BatteryLevel == nil || wireBatteryLevel(health.BatteryLevel) != nil {
+		return false
+	}
+
+	encoded, err := health.BatteryLevel.MarshalJSON()
+
+	return err != nil || string(encoded) != "null"
 }
 
 // convertInventoryHealth maps typed inventory health into the public projection.
