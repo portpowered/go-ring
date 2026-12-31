@@ -279,7 +279,11 @@ components:
       type: object
       properties:
         battery_level:
-          type: integer
+          description: A percentage. Ring also sends it in formats other than an integer; callers must validate before treating it as a percentage.
+          oneOf:
+          - {type: number}
+          - {type: string}
+          - {type: 'null'}
         battery_percentage:
           type: number
           minimum: 0

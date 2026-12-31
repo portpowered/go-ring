@@ -4,6 +4,7 @@ package ringtypes
 
 import (
 	"encoding/json"
+	"math"
 	"strconv"
 )
 
@@ -26,7 +27,7 @@ func wrapScalarDecodeError(name string, cause error) error {
 	return scalarDecodeError{name: name, cause: cause}
 }
 
-// BatteryReading accepts Ring's numeric and numeric-text percentage values.
+// BatteryReading accepts Ring's finite numeric and numeric-text percentage values.
 type BatteryReading float64
 
 func (reading *BatteryReading) UnmarshalJSON(data []byte) error {
@@ -52,6 +53,10 @@ func (reading *BatteryReading) UnmarshalJSON(data []byte) error {
 	percentage, err := strconv.ParseFloat(value.String(), 64)
 	if err != nil {
 		return wrapScalarDecodeError("battery reading", err)
+	}
+
+	if math.IsNaN(percentage) || math.IsInf(percentage, 0) {
+		return wrapScalarDecodeError("battery reading", strconv.ErrRange)
 	}
 
 	*reading = BatteryReading(percentage)

@@ -2,26 +2,41 @@ package rest
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/portpowered/go-ring/internal/generatedhttp"
 	"github.com/portpowered/go-ring/internal/ringerrors"
+	"github.com/portpowered/go-ring/internal/tolerantjson"
 )
 
-// GetDeviceDetail returns the captured v3 detail envelope.
-func (c *Client) GetDeviceDetail(ctx context.Context, id int64) (*generatedhttp.DeviceDetail, error) {
-	var result generatedhttp.DeviceDetail
+// DeviceDetailReading is Ring's detail of one device and what this client could not read in it.
+type DeviceDetailReading struct {
+	Detail generatedhttp.DeviceDetail
+	// UnreadFields are the paths of the values that were left out, such as device.health.rssi.
+	UnreadFields []string
+}
 
+// GetDeviceDetail returns the captured v3 detail envelope. A value in an unexpected format is left
+// out and reported, because it must not hide the device's connection and other state.
+func (c *Client) GetDeviceDetail(ctx context.Context, id int64) (*DeviceDetailReading, error) {
 	req, err := generatedhttp.NewGetDeviceRequest(generatedServerBase(c.baseURI), id)
 	if err != nil {
 		return nil, ringerrors.NewNetworkError("failed to build device detail request", err)
 	}
 
-	err = c.doGeneratedJSON(ctx, req, &result)
+	var raw json.RawMessage
+
+	err = c.doGeneratedJSON(ctx, req, &raw)
 	if err != nil {
 		return nil, err
 	}
 
-	return &result, nil
+	detail, unread, err := tolerantjson.Decode[generatedhttp.DeviceDetail](raw, isIdentityPath)
+	if err != nil {
+		return nil, err
+	}
+
+	return &DeviceDetailReading{Detail: *detail, UnreadFields: unread}, nil
 }
 
 func (c *Client) ListLocations(ctx context.Context) (*generatedhttp.LocationList, error) {

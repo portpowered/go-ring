@@ -64,17 +64,17 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             zone2:
@@ -88,17 +88,17 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             zone3:
@@ -112,17 +112,17 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             zone4:
@@ -136,17 +136,17 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
           additionalProperties: true
@@ -676,9 +676,9 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
@@ -686,21 +686,21 @@ components:
                     x:
                       type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
                       type: number
                   additionalProperties: true
@@ -708,9 +708,9 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
@@ -718,21 +718,21 @@ components:
                     x:
                       type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
                       type: number
                   additionalProperties: true
@@ -748,65 +748,65 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex5:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             zone3:
@@ -820,65 +820,65 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex5:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
           additionalProperties: true
@@ -1007,9 +1007,9 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
@@ -1017,21 +1017,21 @@ components:
                     x:
                       type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
                       type: number
                   additionalProperties: true
@@ -1039,9 +1039,9 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
@@ -1049,21 +1049,21 @@ components:
                     x:
                       type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
                       type: number
                   additionalProperties: true
@@ -1079,65 +1079,65 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex5:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             zone3:
@@ -1151,65 +1151,65 @@ components:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex2:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex3:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex4:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex5:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex6:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex7:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
                 vertex8:
                   type: object
                   properties:
                     x:
-                      type: integer
+                      type: number
                     y:
-                      type: integer
+                      type: number
                   additionalProperties: true
               additionalProperties: true
             advanced_motion_zones_enabled:

@@ -707,7 +707,9 @@ type DeviceHealth struct {
 	Bandwidth         *int  `json:"bandwidth,omitempty"`
 	BandwidthLastTime *int  `json:"bandwidth_last_time,omitempty"`
 	BatteryError      *bool `json:"battery_error,omitempty"`
-	BatteryLevel      *int  `json:"battery_level,omitempty"`
+
+	// BatteryLevel A percentage. Ring also sends it in formats other than an integer; callers must validate before treating it as a percentage.
+	BatteryLevel *DeviceHealth_BatteryLevel `json:"battery_level,omitempty"`
 
 	// BatteryPercentage Seen in other Ring device families; absent from the historical wired camera.
 	BatteryPercentage *float32 `json:"battery_percentage,omitempty"`
@@ -765,6 +767,17 @@ type DeviceHealth struct {
 	WifiIsRingNetwork               *bool                  `json:"wifi_is_ring_network,omitempty"`
 	WifiName                        *string                `json:"wifi_name,omitempty"`
 	AdditionalProperties            map[string]interface{} `json:"-"`
+}
+
+// DeviceHealthBatteryLevel0 defines model for DeviceHealth.BatteryLevel.0.
+type DeviceHealthBatteryLevel0 = float32
+
+// DeviceHealthBatteryLevel1 defines model for DeviceHealth.BatteryLevel.1.
+type DeviceHealthBatteryLevel1 = string
+
+// DeviceHealth_BatteryLevel A percentage. Ring also sends it in formats other than an integer; callers must validate before treating it as a percentage.
+type DeviceHealth_BatteryLevel struct {
+	union json.RawMessage
 }
 
 // DeviceList defines model for DeviceList.
@@ -8015,6 +8028,68 @@ func (t Device_BatteryLife2) MarshalJSON() ([]byte, error) {
 }
 
 func (t *Device_BatteryLife2) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsDeviceHealthBatteryLevel0 returns the union data inside the DeviceHealth_BatteryLevel as a DeviceHealthBatteryLevel0
+func (t DeviceHealth_BatteryLevel) AsDeviceHealthBatteryLevel0() (DeviceHealthBatteryLevel0, error) {
+	var body DeviceHealthBatteryLevel0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeviceHealthBatteryLevel0 overwrites any union data inside the DeviceHealth_BatteryLevel as the provided DeviceHealthBatteryLevel0
+func (t *DeviceHealth_BatteryLevel) FromDeviceHealthBatteryLevel0(v DeviceHealthBatteryLevel0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDeviceHealthBatteryLevel0 performs a merge with any union data inside the DeviceHealth_BatteryLevel, using the provided DeviceHealthBatteryLevel0
+func (t *DeviceHealth_BatteryLevel) MergeDeviceHealthBatteryLevel0(v DeviceHealthBatteryLevel0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsDeviceHealthBatteryLevel1 returns the union data inside the DeviceHealth_BatteryLevel as a DeviceHealthBatteryLevel1
+func (t DeviceHealth_BatteryLevel) AsDeviceHealthBatteryLevel1() (DeviceHealthBatteryLevel1, error) {
+	var body DeviceHealthBatteryLevel1
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromDeviceHealthBatteryLevel1 overwrites any union data inside the DeviceHealth_BatteryLevel as the provided DeviceHealthBatteryLevel1
+func (t *DeviceHealth_BatteryLevel) FromDeviceHealthBatteryLevel1(v DeviceHealthBatteryLevel1) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeDeviceHealthBatteryLevel1 performs a merge with any union data inside the DeviceHealth_BatteryLevel, using the provided DeviceHealthBatteryLevel1
+func (t *DeviceHealth_BatteryLevel) MergeDeviceHealthBatteryLevel1(v DeviceHealthBatteryLevel1) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t DeviceHealth_BatteryLevel) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *DeviceHealth_BatteryLevel) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }

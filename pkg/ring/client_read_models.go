@@ -13,6 +13,9 @@ import (
 type DeviceDetail struct {
 	Device        ringapimodels.DeviceDetailDevice `json:"device"`
 	OperationSets map[string][]string              `json:"-"`
+	// UnreadFields are the paths of the values that Ring sent in a format this client does not know,
+	// such as device.health.rssi. The detail holds none of them. A path never holds a value.
+	UnreadFields []string `json:"-"`
 }
 
 // DeviceKind is the schema-backed open hardware kind.

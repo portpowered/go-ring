@@ -5,10 +5,12 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
 	"github.com/portpowered/go-ring/internal/generatedhttp"
+	"github.com/portpowered/go-ring/internal/tolerantjson"
 	"github.com/portpowered/go-ring/pkg/ringapimodels"
 )
 
@@ -20,22 +22,30 @@ func (c *Client) GetDeviceDetail(ctx context.Context, req GetDeviceDetailRequest
 		return nil, err
 	}
 
-	wire, err := c.restClient.GetDeviceDetail(ctx, id)
+	reading, err := c.restClient.GetDeviceDetail(ctx, id)
 	if err != nil {
 		return nil, err
 	}
 
-	detail, err := projectCaptured[DeviceDetail](wire)
+	encoded, err := json.Marshal(reading.Detail)
+	if err != nil {
+		return nil, ringapimodels.NewInternalServerError("failed to project device detail", err)
+	}
+
+	detail, unprojected, err := tolerantjson.Decode[DeviceDetail](encoded, func(string) bool { return false })
 	if err != nil {
 		return nil, err
 	}
 
-	detail.OperationSets = operationNames(wire.DeviceOperationSet)
+	detail.OperationSets = operationNames(reading.Detail.DeviceOperationSet)
+	detail.UnreadFields = slices.Concat(reading.UnreadFields, unprojected)
+	slices.Sort(detail.UnreadFields)
 
 	return detail, nil
 }
 
 // GetDeviceStatus returns the connection and battery state derived from device detail.
+// A value that Ring sends in an unknown format is absent; GetDeviceDetail names it in UnreadFields.
 func (c *Client) GetDeviceStatus(ctx context.Context, req GetDeviceDetailRequest) (*DeviceStatus, error) {
 	detail, err := c.GetDeviceDetail(ctx, req)
 	if err != nil {

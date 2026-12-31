@@ -193,18 +193,19 @@ type DeviceDetailDevice struct {
 
 // DeviceDetailHealth defines model for DeviceDetailHealth.
 type DeviceDetailHealth struct {
-	BatteryLevel              *int     `json:"battery_level,omitempty"`
-	BatteryPercentage         *float64 `json:"battery_percentage,omitempty"`
-	BatteryPercentageCategory *string  `json:"battery_percentage_category,omitempty"`
-	BatteryPresent            *bool    `json:"battery_present,omitempty"`
-	BatteryStatus             *string  `json:"battery_status,omitempty"`
-	Connected                 *bool    `json:"connected,omitempty"`
-	FirmwareVersion           *string  `json:"firmware_version,omitempty"`
-	LastUpdate                *string  `json:"last_update,omitempty"`
-	PTZConnected              *string  `json:"ptz_connected,omitempty"`
-	RSSI                      *float32 `json:"rssi,omitempty"`
-	SignalStrength            *int     `json:"signal_strength,omitempty"`
-	SupportedRPCCommands      []string `json:"supported_rpc_commands,omitempty"`
+	// BatteryLevel Battery percentage accepted as a JSON number or numeric text by the SDK adapter.
+	BatteryLevel              *BatteryReading `json:"battery_level,omitempty"`
+	BatteryPercentage         *float64        `json:"battery_percentage,omitempty"`
+	BatteryPercentageCategory *string         `json:"battery_percentage_category,omitempty"`
+	BatteryPresent            *bool           `json:"battery_present,omitempty"`
+	BatteryStatus             *string         `json:"battery_status,omitempty"`
+	Connected                 *bool           `json:"connected,omitempty"`
+	FirmwareVersion           *string         `json:"firmware_version,omitempty"`
+	LastUpdate                *string         `json:"last_update,omitempty"`
+	PTZConnected              *string         `json:"ptz_connected,omitempty"`
+	RSSI                      *float32        `json:"rssi,omitempty"`
+	SignalStrength            *int            `json:"signal_strength,omitempty"`
+	SupportedRPCCommands      []string        `json:"supported_rpc_commands,omitempty"`
 }
 
 // DeviceFeatures defines model for DeviceFeatures.
