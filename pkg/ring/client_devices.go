@@ -2,12 +2,15 @@ package ring
 
 import (
 	"context"
+	"encoding/json"
+	"math"
 	"slices"
 	"strconv"
 
 	"github.com/portpowered/go-ring/internal/generatedhttp"
 	"github.com/portpowered/go-ring/internal/protocol"
 	"github.com/portpowered/go-ring/pkg/ringapimodels"
+	"github.com/portpowered/go-ring/pkg/ringtypes"
 )
 
 // ListDevices retrieves all devices associated with the account.
@@ -227,17 +230,45 @@ func reportedBattery(health *generatedhttp.DeviceHealth) bool {
 		return *health.BatteryPresent
 	case health.BatteryPercentage != nil:
 		return *health.BatteryPercentage >= 0 && *health.BatteryPercentage <= 100
-	case health.BatteryLevel != nil:
-		return *health.BatteryLevel >= 0 && *health.BatteryLevel <= 100
 	default:
-		return false
+		level := wireBatteryLevel(health.BatteryLevel)
+
+		return level != nil && *level >= 0 && *level <= 100
 	}
+}
+
+// wireBatteryLevel returns the level in whole percent, or nil when it is absent or not a number.
+func wireBatteryLevel(wire *generatedhttp.DeviceHealth_BatteryLevel) *int {
+	if wire == nil {
+		return nil
+	}
+
+	encoded, err := wire.MarshalJSON()
+	if err != nil {
+		return nil
+	}
+
+	var reading *ringtypes.BatteryReading
+
+	err = json.Unmarshal(encoded, &reading)
+	if err != nil || reading == nil {
+		return nil
+	}
+
+	percent := math.Round(float64(*reading))
+	if math.IsNaN(percent) || math.Abs(percent) > math.MaxInt32 {
+		return nil
+	}
+
+	level := int(percent)
+
+	return &level
 }
 
 // convertInventoryHealth maps typed inventory health into the public projection.
 func convertInventoryHealth(raw *generatedhttp.DeviceHealth) *ringapimodels.DeviceHealth {
 	return &ringapimodels.DeviceHealth{
-		BatteryLevel:    raw.BatteryLevel,
+		BatteryLevel:    wireBatteryLevel(raw.BatteryLevel),
 		BatteryStatus:   raw.BatteryStatus,
 		SignalStrength:  raw.SignalStrength,
 		FirmwareVersion: raw.FirmwareVersion,

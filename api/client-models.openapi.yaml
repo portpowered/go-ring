@@ -165,7 +165,7 @@ components:
     DeviceDetailHealth:
       type: object
       properties:
-        battery_level: {type: integer}
+        battery_level: {$ref: '#/components/schemas/BatteryReading'}
         battery_percentage: {type: number, format: double}
         battery_present: {type: boolean}
         battery_percentage_category: {type: string}

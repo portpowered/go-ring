@@ -4,10 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
-	"slices"
 
 	"github.com/portpowered/go-ring/internal/generatedhttp"
 	"github.com/portpowered/go-ring/internal/ringerrors"
+	"github.com/portpowered/go-ring/internal/tolerantjson"
 )
 
 // DeviceInventory is Ring's device list and what this client could not read in it.
@@ -36,26 +36,19 @@ func (c *Client) GetDevices(ctx context.Context) (*DeviceInventory, error) {
 }
 
 func decodeDeviceInventory(raw []byte) (*DeviceInventory, error) {
-	var list generatedhttp.DeviceList
-
-	err := json.Unmarshal(raw, &list)
-	if err == nil {
-		return &DeviceInventory{List: list, UnreadFields: nil}, nil
+	list, unread, err := tolerantjson.Decode[generatedhttp.DeviceList](raw, isIdentityPath)
+	if err != nil {
+		return nil, err
 	}
 
-	unread, ok := decodeReadableFields(raw, &list)
-	if !ok || slices.ContainsFunc(unread, isIdentityPath) {
-		return nil, ringerrors.NewInternalServerError("failed to decode response", err)
-	}
-
-	return &DeviceInventory{List: list, UnreadFields: unread}, nil
+	return &DeviceInventory{List: *list, UnreadFields: unread}, nil
 }
 
 // isIdentityPath reports the values without which a device cannot be addressed or classified.
-// Leaving one out would make a device look removed, so the list fails instead.
+// Leaving one out would make a device look removed or be taken for another, so the call fails instead.
 func isIdentityPath(path string) bool {
 	switch path {
-	case "devices", "devices[]", "devices[].id", "devices[].kind":
+	case "devices", "devices[]", "devices[].id", "devices[].kind", "device", "device.id", "device.kind":
 		return true
 	default:
 		return false

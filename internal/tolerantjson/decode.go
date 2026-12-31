@@ -1,4 +1,5 @@
-package rest
+// Package tolerantjson decodes a JSON document without the values that its model cannot hold.
+package tolerantjson
 
 import (
 	"encoding/json"
@@ -6,6 +7,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/portpowered/go-ring/internal/ringerrors"
 )
 
 const (
@@ -19,10 +22,26 @@ type tolerantDecoder struct {
 	unread map[string]struct{}
 }
 
-// decodeReadableFields decodes data into result without the values that result's model cannot hold, and
-// returns the paths of those values. A path holds declared field names only, never a value. It fails when
-// nothing could be saved.
-func decodeReadableFields[T any](data []byte, result *T) ([]string, bool) {
+// Decode decodes data without the values that T cannot hold, and returns the paths of those values.
+// A path holds declared field names only, never a value. It returns an internal server error when
+// nothing could be saved, or when required reports true for a path that was left out.
+func Decode[T any](data []byte, required func(path string) bool) (*T, []string, error) {
+	var result T
+
+	err := json.Unmarshal(data, &result)
+	if err == nil {
+		return &result, nil, nil
+	}
+
+	readable, unread, ok := decodeReadable[T](data)
+	if !ok || slices.ContainsFunc(unread, required) {
+		return nil, nil, ringerrors.NewInternalServerError("failed to decode response", err)
+	}
+
+	return readable, unread, nil
+}
+
+func decodeReadable[T any](data []byte) (*T, []string, bool) {
 	accepts := func(candidate json.RawMessage) bool {
 		var target T
 
@@ -32,17 +51,15 @@ func decodeReadableFields[T any](data []byte, result *T) ([]string, bool) {
 
 	readable, ok := decoder.prune(data, modelPosition{path: "", model: reflect.TypeFor[T]()}, accepts)
 	if !ok {
-		return nil, false
+		return nil, nil, false
 	}
 
 	var decoded T
 	if json.Unmarshal(readable, &decoded) != nil {
-		return nil, false
+		return nil, nil, false
 	}
 
-	*result = decoded
-
-	return slices.Sorted(maps.Keys(decoder.unread)), true
+	return &decoded, slices.Sorted(maps.Keys(decoder.unread)), true
 }
 
 // prune returns value without the parts that accepts refuses, or false when none of it is usable.

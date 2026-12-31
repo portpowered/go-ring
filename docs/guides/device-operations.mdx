@@ -22,6 +22,7 @@ Ring sometimes sends a detail in a format this client does not know. The device
 is then listed without that detail, and `devices.UnreadFields` holds the path of
 the field, such as `devices[].health.rssi`. A path never holds a value, so it is
 safe to log. The call fails only when a device's `id` or `kind` is unreadable.
+`GetDeviceDetail` works the same way and has its own `UnreadFields`.
 
 The returned device model lists the capabilities that the device's model has
 and those that its inventory entry reports. An absent capability means support

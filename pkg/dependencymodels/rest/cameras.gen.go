@@ -187,56 +187,56 @@ type DeviceLegacySettings struct {
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex1 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex1.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex2 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex2.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex2 struct {
 	X                    *float32               `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex3 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex3.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex4 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex4.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
 	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex5 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex5.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex6 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex6.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex6 struct {
 	X                    *float32               `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex7 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex7.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex8 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone1.Vertex8.
 type DeviceLegacySettings_AdvancedMotionZones_Zone1_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
 	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -258,57 +258,57 @@ type DeviceLegacySettings_AdvancedMotionZones_Zone1 struct {
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex1 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex1.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex2 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex2.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex3 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex3.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex4 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex4.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex5 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex5.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex6 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex6.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex6 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex7 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex7.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex8 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone2.Vertex8.
 type DeviceLegacySettings_AdvancedMotionZones_Zone2_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -329,57 +329,57 @@ type DeviceLegacySettings_AdvancedMotionZones_Zone2 struct {
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex1 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex1.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex2 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex2.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex3 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex3.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex4 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex4.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex5 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex5.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex6 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex6.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex6 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex7 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex7.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex8 defines model for DeviceLegacySettings.AdvancedMotionZones.Zone3.Vertex8.
 type DeviceLegacySettings_AdvancedMotionZones_Zone3_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -723,56 +723,56 @@ type DeviceLegacySettings_HybridMotionZones_AdvancedPirMotionZones struct {
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex1 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex1.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex2 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex2.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex2 struct {
 	X                    *float32               `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex3 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex3.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex4 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex4.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
 	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex5 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex5.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex6 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex6.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex6 struct {
 	X                    *float32               `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex7 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex7.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone1_Vertex8 defines model for DeviceLegacySettings.HybridMotionZones.Zone1.Vertex8.
 type DeviceLegacySettings_HybridMotionZones_Zone1_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
 	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
@@ -794,57 +794,57 @@ type DeviceLegacySettings_HybridMotionZones_Zone1 struct {
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex1 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex1.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex2 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex2.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex3 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex3.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex4 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex4.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex5 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex5.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex6 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex6.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex6 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex7 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex7.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone2_Vertex8 defines model for DeviceLegacySettings.HybridMotionZones.Zone2.Vertex8.
 type DeviceLegacySettings_HybridMotionZones_Zone2_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -865,57 +865,57 @@ type DeviceLegacySettings_HybridMotionZones_Zone2 struct {
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex1 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex1.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex2 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex2.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex3 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex3.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex3 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex4 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex4.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex4 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex5 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex5.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex5 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex6 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex6.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex6 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex7 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex7.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex7 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_HybridMotionZones_Zone3_Vertex8 defines model for DeviceLegacySettings.HybridMotionZones.Zone3.Vertex8.
 type DeviceLegacySettings_HybridMotionZones_Zone3_Vertex8 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -957,15 +957,15 @@ type DeviceLegacySettings_HybridMotionZones struct {
 
 // DeviceLegacySettings_IgnoreZones_Zone1_Vertex1 defines model for DeviceLegacySettings.IgnoreZones.Zone1.Vertex1.
 type DeviceLegacySettings_IgnoreZones_Zone1_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_IgnoreZones_Zone1_Vertex2 defines model for DeviceLegacySettings.IgnoreZones.Zone1.Vertex2.
 type DeviceLegacySettings_IgnoreZones_Zone1_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -980,15 +980,15 @@ type DeviceLegacySettings_IgnoreZones_Zone1 struct {
 
 // DeviceLegacySettings_IgnoreZones_Zone2_Vertex1 defines model for DeviceLegacySettings.IgnoreZones.Zone2.Vertex1.
 type DeviceLegacySettings_IgnoreZones_Zone2_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_IgnoreZones_Zone2_Vertex2 defines model for DeviceLegacySettings.IgnoreZones.Zone2.Vertex2.
 type DeviceLegacySettings_IgnoreZones_Zone2_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -1003,15 +1003,15 @@ type DeviceLegacySettings_IgnoreZones_Zone2 struct {
 
 // DeviceLegacySettings_IgnoreZones_Zone3_Vertex1 defines model for DeviceLegacySettings.IgnoreZones.Zone3.Vertex1.
 type DeviceLegacySettings_IgnoreZones_Zone3_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_IgnoreZones_Zone3_Vertex2 defines model for DeviceLegacySettings.IgnoreZones.Zone3.Vertex2.
 type DeviceLegacySettings_IgnoreZones_Zone3_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
@@ -1026,15 +1026,15 @@ type DeviceLegacySettings_IgnoreZones_Zone3 struct {
 
 // DeviceLegacySettings_IgnoreZones_Zone4_Vertex1 defines model for DeviceLegacySettings.IgnoreZones.Zone4.Vertex1.
 type DeviceLegacySettings_IgnoreZones_Zone4_Vertex1 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
 // DeviceLegacySettings_IgnoreZones_Zone4_Vertex2 defines model for DeviceLegacySettings.IgnoreZones.Zone4.Vertex2.
 type DeviceLegacySettings_IgnoreZones_Zone4_Vertex2 struct {
-	X                    *int                   `json:"x,omitempty"`
-	Y                    *int                   `json:"y,omitempty"`
+	X                    *float32               `json:"x,omitempty"`
+	Y                    *float32               `json:"y,omitempty"`
 	AdditionalProperties map[string]interface{} `json:"-"`
 }
 
